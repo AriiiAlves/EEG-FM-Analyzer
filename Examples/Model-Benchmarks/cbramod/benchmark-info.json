@@ -1,0 +1,23 @@
+{
+    "DS006576": {
+        "config": {
+            "model_name": "cbramod",
+            "sfreq": 200,
+            "window_size": null,
+            "min_channels": 1,
+            "requires_positions": false,
+            "v_to_model": 10000.0,
+            "z_score": false,
+            "model_channels": null,
+            "batch_size": 16,
+            "device": "cuda",
+            "windows_path": "./PreProcessed-Datasets/DS006576/PreProcessed-EEG"
+        },
+        "warnings": [
+            "Windows at 256.0 Hz will be resampled to 200 Hz"
+        ],
+        "errors": [],
+        "status": "ok",
+        "updated": "2026-10-29T17:53:55"
+    }
+}

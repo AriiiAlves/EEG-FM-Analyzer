@@ -15,6 +15,7 @@ Clean any EEG dataset, encode it with 8 foundation models, and compare their lat
 [![Last commit](https://img.shields.io/github/last-commit/AriiiAlves/EEG-FM-Analyzer)](https://github.com/AriiiAlves/EEG-FM-Analyzer/commits/main)
 
 [Get started](#-get-started) •
+[Example](#-example-sleep-stages-ds006576) •
 [Preprocessing](#-part-1--preprocessingpy) •
 [UMAP benchmark](#-part-2--models_benchpy) •
 [Models](#-supported-models) •
@@ -34,6 +35,26 @@ Clean any EEG dataset, encode it with 8 foundation models, and compare their lat
 - **Latent-space views.** UMAPs per window, per recording and per subject (mean / median / std), coloured by metadata or by event.
 - **Resumable.** Stop at any time; finished recordings, embeddings and plots are skipped on the next run.
 - **One PDF.** Every plot, status and warning organised by model → dataset → view.
+
+---
+
+## 🔬 Example: sleep stages (ds006576)
+
+[ds006576](https://openneuro.org/datasets/ds006576) has one resting EEG recording per subject, each from a **WAKE**, **REM** or **NREM** group.
+
+**1. Preprocessing**: PSD of subject 110 (WAKE) before and after cleaning (noisy channels interpolated, notch at 50/60 Hz, 0.1–75 Hz band-pass, resampled to 256 Hz).
+
+| Before | After |
+|---|---|
+| ![PSD before cleaning](Examples/PreProcessed-Datasets/DS006576/Recordings-PSDs/before/psd_recording_6_before.png) | ![PSD after cleaning](Examples/PreProcessed-Datasets/DS006576/Recordings-PSDs/after/psd_recording_6_after.png) |
+
+**2. Benchmark**: LaBraM embeddings averaged per subject. Without any fine-tuning, the WAKE subjects form their own cluster.
+
+<p align="center">
+  <img src="Examples/Model-Benchmarks/labram/umap_plots/DS006576/avg/labram_DS006576_avg_by_subject_umap_label_group.png" alt="LaBraM UMAP of ds006576, one dot per subject, coloured by WAKE / REM / NREM" width="70%">
+</p>
+
+📁 **[`Examples/`](./Examples/)** holds a small sample of what both tools generate for this dataset: PSDs before/after for three recordings (one of them dropped), the per-window and per-subject UMAPs of every model, and the `params.json` / `benchmark-info.json` files.
 
 ---
 

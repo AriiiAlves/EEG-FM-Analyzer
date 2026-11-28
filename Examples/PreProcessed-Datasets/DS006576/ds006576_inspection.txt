@@ -1,0 +1,388 @@
+
+==========================================================================================
+BRAinDECODE DATASET OVERVIEW
+==========================================================================================
+Dataset class                 : EEGDashDataset
+Number of recordings          : 215106560
+
+Dataset description:
+
+Description:
+subject task sex group  session  run  age  gender
+    104 rest   f  NREM      NaN  NaN  NaN     NaN
+    105 rest   m  WAKE      NaN  NaN  NaN     NaN
+    106 rest   f  WAKE      NaN  NaN  NaN     NaN
+    107 rest   f   REM      NaN  NaN  NaN     NaN
+    108 rest   m   REM      NaN  NaN  NaN     NaN
+    109 rest   m  NREM      NaN  NaN  NaN     NaN
+    110 rest   f  WAKE      NaN  NaN  NaN     NaN
+    111 rest   m   REM      NaN  NaN  NaN     NaN
+    112 rest   f   REM      NaN  NaN  NaN     NaN
+    114 rest   m   REM      NaN  NaN  NaN     NaN
+    115 rest   m  NREM      NaN  NaN  NaN     NaN
+    116 rest   f  WAKE      NaN  NaN  NaN     NaN
+    117 rest   m  WAKE      NaN  NaN  NaN     NaN
+    119 rest   f  WAKE      NaN  NaN  NaN     NaN
+    120 rest   f   REM      NaN  NaN  NaN     NaN
+    122 rest   f  WAKE      NaN  NaN  NaN     NaN
+    125 rest   f   REM      NaN  NaN  NaN     NaN
+    126 rest   m  NREM      NaN  NaN  NaN     NaN
+    127 rest   m   REM      NaN  NaN  NaN     NaN
+    132 rest   m   REM      NaN  NaN  NaN     NaN
+    133 rest   m  WAKE      NaN  NaN  NaN     NaN
+    134 rest   m   REM      NaN  NaN  NaN     NaN
+    135 rest   m   REM      NaN  NaN  NaN     NaN
+    137 rest   f   REM      NaN  NaN  NaN     NaN
+    139 rest   m  WAKE      NaN  NaN  NaN     NaN
+    140 rest   f  WAKE      NaN  NaN  NaN     NaN
+    141 rest   f  NREM      NaN  NaN  NaN     NaN
+    142 rest   m  WAKE      NaN  NaN  NaN     NaN
+    143 rest   m  NREM      NaN  NaN  NaN     NaN
+    144 rest   m  NREM      NaN  NaN  NaN     NaN
+    145 rest   f  WAKE      NaN  NaN  NaN     NaN
+    146 rest   m   REM      NaN  NaN  NaN     NaN
+    147 rest   f  NREM      NaN  NaN  NaN     NaN
+    148 rest   f  WAKE      NaN  NaN  NaN     NaN
+    149 rest   f  NREM      NaN  NaN  NaN     NaN
+    150 rest   f  NREM      NaN  NaN  NaN     NaN
+    151 rest   m   REM      NaN  NaN  NaN     NaN
+    152 rest   f  NREM      NaN  NaN  NaN     NaN
+    153 rest   f  NREM      NaN  NaN  NaN     NaN
+    155 rest   m  NREM      NaN  NaN  NaN     NaN
+    156 rest   m   REM      NaN  NaN  NaN     NaN
+    158 rest   f  WAKE      NaN  NaN  NaN     NaN
+    159 rest   f  WAKE      NaN  NaN  NaN     NaN
+    160 rest   m  WAKE      NaN  NaN  NaN     NaN
+    161 rest   f  NREM      NaN  NaN  NaN     NaN
+    162 rest   m  WAKE      NaN  NaN  NaN     NaN
+    164 rest   f   REM      NaN  NaN  NaN     NaN
+    165 rest   f  NREM      NaN  NaN  NaN     NaN
+    166 rest   m  WAKE      NaN  NaN  NaN     NaN
+    168 rest   f  WAKE      NaN  NaN  NaN     NaN
+    169 rest   f  WAKE      NaN  NaN  NaN     NaN
+    170 rest   f   REM      NaN  NaN  NaN     NaN
+    172 rest   f  NREM      NaN  NaN  NaN     NaN
+    174 rest   f   REM      NaN  NaN  NaN     NaN
+    175 rest   f  NREM      NaN  NaN  NaN     NaN
+    176 rest   f  WAKE      NaN  NaN  NaN     NaN
+    177 rest   m  NREM      NaN  NaN  NaN     NaN
+    178 rest   m  NREM      NaN  NaN  NaN     NaN
+    179 rest   f  NREM      NaN  NaN  NaN     NaN
+    180 rest   f   REM      NaN  NaN  NaN     NaN
+    181 rest   m  WAKE      NaN  NaN  NaN     NaN
+    182 rest   f   REM      NaN  NaN  NaN     NaN
+    184 rest   m  NREM      NaN  NaN  NaN     NaN
+    185 rest   m  NREM      NaN  NaN  NaN     NaN
+    186 rest   f  WAKE      NaN  NaN  NaN     NaN
+    187 rest   f   REM      NaN  NaN  NaN     NaN
+    188 rest   m   REM      NaN  NaN  NaN     NaN
+
+Description columns:
+['subject', 'task', 'sex', 'group', 'session', 'run', 'age', 'gender']
+
+Available dataset-level attributes:
+datasets                      : [<EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2809344 samples (5487.0 s)>
+  description: subject=104, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2470400 samples (4825.0 s)>
+  description: subject=105, task=rest, sex=m, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2846720 samples (5560.0 s)>
+  description: subject=106, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3362816 samples (6568.0 s)>
+  description: subject=107, task=rest, sex=f, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3843584 samples (7507.0 s)>
+  description: subject=108, task=rest, sex=m, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 1906688 samples (3724.0 s)>
+  description: subject=109, task=rest, sex=m, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3064832 samples (5986.0 s)>
+  description: subject=110, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3442176 samples (6723.0 s)>
+  description: subject=111, task=rest, sex=m, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3686400 samples (7200.0 s)>
+  description: subject=112, task=rest, sex=f, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3778560 samples (7380.0 s)>
+  description: subject=114, task=rest, sex=m, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3033600 samples (5925.0 s)>
+  description: subject=115, task=rest, sex=m, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3184640 samples (6220.0 s)>
+  description: subject=116, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2695680 samples (5265.0 s)>
+  description: subject=117, task=rest, sex=m, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2858496 samples (5583.0 s)>
+  description: subject=119, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3941376 samples (7698.0 s)>
+  description: subject=120, task=rest, sex=f, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2850816 samples (5568.0 s)>
+  description: subject=122, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3319808 samples (6484.0 s)>
+  description: subject=125, task=rest, sex=f, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3026944 samples (5912.0 s)>
+  description: subject=126, task=rest, sex=m, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3483648 samples (6804.0 s)>
+  description: subject=127, task=rest, sex=m, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 4733440 samples (9245.0 s)>
+  description: subject=132, task=rest, sex=m, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2852864 samples (5572.0 s)>
+  description: subject=133, task=rest, sex=m, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3982336 samples (7778.0 s)>
+  description: subject=134, task=rest, sex=m, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3902976 samples (7623.0 s)>
+  description: subject=135, task=rest, sex=m, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3291648 samples (6429.0 s)>
+  description: subject=137, task=rest, sex=f, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2823168 samples (5514.0 s)>
+  description: subject=139, task=rest, sex=m, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3041792 samples (5941.0 s)>
+  description: subject=140, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2766336 samples (5403.0 s)>
+  description: subject=141, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2833408 samples (5534.0 s)>
+  description: subject=142, task=rest, sex=m, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3074560 samples (6005.0 s)>
+  description: subject=143, task=rest, sex=m, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3018240 samples (5895.0 s)>
+  description: subject=144, task=rest, sex=m, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2825728 samples (5519.0 s)>
+  description: subject=145, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3670528 samples (7169.0 s)>
+  description: subject=146, task=rest, sex=m, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3038720 samples (5935.0 s)>
+  description: subject=147, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2842624 samples (5552.0 s)>
+  description: subject=148, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2980352 samples (5821.0 s)>
+  description: subject=149, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2999296 samples (5858.0 s)>
+  description: subject=150, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3768320 samples (7360.0 s)>
+  description: subject=151, task=rest, sex=m, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2995200 samples (5850.0 s)>
+  description: subject=152, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3040256 samples (5938.0 s)>
+  description: subject=153, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3011584 samples (5882.0 s)>
+  description: subject=155, task=rest, sex=m, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3329536 samples (6503.0 s)>
+  description: subject=156, task=rest, sex=m, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2845184 samples (5557.0 s)>
+  description: subject=158, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2824704 samples (5517.0 s)>
+  description: subject=159, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2862080 samples (5590.0 s)>
+  description: subject=160, task=rest, sex=m, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3002880 samples (5865.0 s)>
+  description: subject=161, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2846720 samples (5560.0 s)>
+  description: subject=162, task=rest, sex=m, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 4030464 samples (7872.0 s)>
+  description: subject=164, task=rest, sex=f, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2984960 samples (5830.0 s)>
+  description: subject=165, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2886656 samples (5638.0 s)>
+  description: subject=166, task=rest, sex=m, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2882048 samples (5629.0 s)>
+  description: subject=168, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2867200 samples (5600.0 s)>
+  description: subject=169, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3970560 samples (7755.0 s)>
+  description: subject=170, task=rest, sex=f, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2921472 samples (5706.0 s)>
+  description: subject=172, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3811840 samples (7445.0 s)>
+  description: subject=174, task=rest, sex=f, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2995712 samples (5851.0 s)>
+  description: subject=175, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2844160 samples (5555.0 s)>
+  description: subject=176, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3025920 samples (5910.0 s)>
+  description: subject=177, task=rest, sex=m, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2984960 samples (5830.0 s)>
+  description: subject=178, task=rest, sex=m, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3894784 samples (7607.0 s)>
+  description: subject=179, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3918336 samples (7653.0 s)>
+  description: subject=180, task=rest, sex=f, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2896384 samples (5657.0 s)>
+  description: subject=181, task=rest, sex=m, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3488256 samples (6813.0 s)>
+  description: subject=182, task=rest, sex=f, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 4003840 samples (7820.0 s)>
+  description: subject=184, task=rest, sex=m, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3737600 samples (7300.0 s)>
+  description: subject=185, task=rest, sex=m, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2864128 samples (5594.0 s)>
+  description: subject=186, task=rest, sex=f, group=WAKE, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3532800 samples (6900.0 s)>
+  description: subject=187, task=rest, sex=f, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.), <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 3753472 samples (7331.0 s)>
+  description: subject=188, task=rest, sex=m, group=REM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.)]
+description                   :    subject  task sex group  session  run  age  gender
+0      104  rest   f  NREM      NaN  NaN  NaN     NaN
+1      105  rest   m  WAKE      NaN  NaN  NaN     NaN
+2      106  rest   f  WAKE      NaN  NaN  NaN     NaN
+3      107  rest   f   REM      NaN  NaN  NaN     NaN
+4      108  rest   m   REM      NaN  NaN  NaN     NaN
+..     ...   ...  ..   ...      ...  ...  ...     ...
+62     184  rest   m  NREM      NaN  NaN  NaN     NaN
+63     185  rest   m  NREM      NaN  NaN  NaN     NaN
+64     186  rest   f  WAKE      NaN  NaN  NaN     NaN
+65     187  rest   f   REM      NaN  NaN  NaN     NaN
+66     188  rest   m   REM      NaN  NaN  NaN     NaN
+
+[67 rows x 8 columns]
+transform                     : [None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None]
+
+==========================================================================================
+INDIVIDUAL RECORDINGS
+==========================================================================================
+
+==========================================================================================
+RECORDING 0: BRAinDECODE ENTRY
+==========================================================================================
+Entry class                   : EEGDashRaw
+Entry length                  : <bound method EEGDashRaw.__len__ of <EEGDashRaw | 73 ch (EEG) | 512.0 Hz | 2809344 samples (5487.0 s)>
+  description: subject=104, task=rest, sex=f, group=NREM, session=nan, run=nan, age=nan, gender=nan
+  (Data not loaded yet — info derived from record metadata.)>
+Description                   : subject     104
+task       rest
+sex           f
+group      NREM
+session     NaN
+run         NaN
+age         NaN
+gender      NaN
+dtype: str
+
+Entry attributes:
+['bids_root', 'bidspath', 'cache_dir', 'description', 'filecache', 'raw', 'raw_preproc_kwargs', 'record', 'return_ch_pos', 's3file', 'set_description', 'target_name', 'transform']
+[2;36m[10/29/26 01:54:34][0m[2;36m [0m[33mWARNING [0m Companion file .dat not found on S3 for                                                  ]8;id=6981684;file:///exp/arielalves/Undergrad-Research-EEG-FM/Full-Preprocessing-Umap/.venv/lib/python3.12/site-packages/eegdash/dataset/base.py\[2mbase.py[0m]8;;\[2m:[0m]8;id=6981685;file:///exp/arielalves/Undergrad-Research-EEG-FM/Full-Preprocessing-Umap/.venv/lib/python3.12/site-packages/eegdash/dataset/base.py#970\[2m970[0m]8;;\
+[2;36m                    [0m         s3:[35m/[0m[35m/openneuro.org/ds006576/sub-104/eeg/[0m[95msub-104_task-rest_eeg.vhdr[0m                       [2m           [0m
+
+==========================================================================================
+RECORDING 0: MNE INFORMATION
+==========================================================================================
+Python type                   : RawBrainVision
+Number of channels            : 73
+Sampling frequency (Hz)       : 512.0
+Number of samples             : 2809344
+Duration (seconds)            : 5486.998046875
+First sample                  : 0
+Last sample                   : 2809343
+Measurement date              : None
+Channel names                 : ['A1_Fp1', 'A2_AF7', 'A3_AF3', 'A4_F1', 'A5_F3', 'A6_F5', 'A7_F7', 'A8_FT7', 'A9_FC5', 'A10_FC3', 'A11_FC1', 'A12_C1', 'A13_C3', 'A14_C5', 'A15_T7', 'A16_TP7', 'A17_CP5', 'A18_CP3', 'A19_CP1', 'A20_CPz', 'A21_Pz', 'A22_P1', 'A23_P3', 'A24_P5', 'A25_P7', 'A26_P9', 'A27_PO7', 'A28_PO3', 'A29_POz', 'A30_O1', 'A31_Oz', 'A32_Iz', 'B1_Fpz', 'B2_Fp2', 'B3_AF8', 'B4_AF4', 'B5_AFz', 'B6_Fz', 'B7_F2', 'B8_F4', 'B9_F6', 'B10_F8', 'B11_FT8', 'B12_FC6', 'B13_FC4', 'B14_FC2', 'B15_FCz', 'B16_Cz', 'B17_C2', 'B18_C4', 'B19_C6', 'B20_T8', 'B21_TP8', 'B22_CP6', 'B23_CP4', 'B24_CP2', 'B25_P2', 'B26_P4', 'B27_P6', 'B28_P8', 'B29_P10', 'B30_PO8', 'B31_PO4', 'B32_O2', 'A1', 'A2', 'LOC', 'ROC', 'EMG1', 'EMG2', 'ECG1', 'ECG2', 'Status']
+
+Full MNE Info:
+<Info | 9 non-empty values
+ bads: []
+ ch_names: A1_Fp1, A2_AF7, A3_AF3, A4_F1, A5_F3, A6_F5, A7_F7, A8_FT7, ...
+ chs: 64 EEG, 2 misc, 2 EOG, 2 EMG, 2 ECG, 1 Stimulus
+ custom_ref_applied: False
+ highpass: 0.0 Hz
+ line_freq: 60.0
+ lowpass: 256.0 Hz
+ meas_date: unspecified
+ nchan: 73
+ projs: []
+ sfreq: 512.0 Hz
+ subject_info: <subject_info | >
+>
+
+Channel types:
+['eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'eeg', 'misc', 'misc', 'eog', 'eog', 'emg', 'emg', 'ecg', 'ecg', 'stim']
+
+Channel counts by type:
+  ecg: 2
+  eeg: 64
+  emg: 2
+  eog: 2
+  misc: 2
+  stim: 1
+
+Montage:
+No montage assigned
+
+Annotations:
+No annotations
+
+Events derived from annotations:
+Event count                   : 0
+Event IDs                     : {}
+
+Signal statistics:
+  A1_Fp1       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.156034e-04 std=7.227413e-03
+  A2_AF7       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.175115e-04 std=7.228550e-03
+  A3_AF3       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.194210e-04 std=7.230785e-03
+  A4_F1        type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.168624e-04 std=7.227997e-03
+  A5_F3        type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.181774e-04 std=7.228809e-03
+  A6_F5        type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.167707e-04 std=7.225474e-03
+  A7_F7        type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.189797e-04 std=7.229086e-03
+  A8_FT7       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.204302e-04 std=7.232463e-03
+  A9_FC5       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.213512e-04 std=7.233899e-03
+  A10_FC3      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.154518e-04 std=7.225666e-03
+  A11_FC1      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.170250e-04 std=7.228708e-03
+  A12_C1       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.172892e-04 std=7.232663e-03
+  A13_C3       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.185773e-04 std=7.231426e-03
+  A14_C5       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.198881e-04 std=7.233025e-03
+  A15_T7       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.224160e-04 std=7.235688e-03
+  A16_TP7      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.189021e-04 std=7.230816e-03
+  A17_CP5      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.213015e-04 std=7.234789e-03
+  A18_CP3      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.194444e-04 std=7.232706e-03
+  A19_CP1      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.164829e-04 std=7.232785e-03
+  A20_CPz      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.243349e-04 std=7.238753e-03
+  A21_Pz       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.202539e-04 std=7.234170e-03
+  A22_P1       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.230389e-04 std=7.237429e-03
+  A23_P3       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.231319e-04 std=7.236848e-03
+  A24_P5       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.218593e-04 std=7.236202e-03
+  A25_P7       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.223799e-04 std=7.236979e-03
+  A26_P9       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.212559e-04 std=7.235457e-03
+  A27_PO7      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.247859e-04 std=7.239599e-03
+  A28_PO3      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.259459e-04 std=7.242826e-03
+  A29_POz      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.164380e-04 std=7.239702e-03
+  A30_O1       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.246717e-04 std=7.239043e-03
+  A31_Oz       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.200480e-04 std=7.235617e-03
+  A32_Iz       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.177453e-04 std=7.230913e-03
+  B1_Fpz       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.190383e-04 std=7.230220e-03
+  B2_Fp2       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.200362e-04 std=7.231463e-03
+  B3_AF8       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.176077e-04 std=7.228139e-03
+  B4_AF4       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.210470e-04 std=7.232054e-03
+  B5_AFz       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.191389e-04 std=7.229940e-03
+  B6_Fz        type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.163665e-04 std=7.229019e-03
+  B7_F2        type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.247015e-04 std=7.240195e-03
+  B8_F4        type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.167316e-04 std=7.229508e-03
+  B9_F6        type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.167492e-04 std=7.226230e-03
+  B10_F8       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.165993e-04 std=7.227705e-03
+  B11_FT8      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.188591e-04 std=7.232632e-03
+  B12_FC6      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.202897e-04 std=7.233076e-03
+  B13_FC4      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.185981e-04 std=7.234927e-03
+  B14_FC2      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.187758e-04 std=7.232271e-03
+  B15_FCz      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.199330e-04 std=7.233138e-03
+  B16_Cz       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.209679e-04 std=7.236650e-03
+  B17_C2       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.199882e-04 std=7.232576e-03
+  B18_C4       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=3.684891e-04 std=7.409411e-03
+  B19_C6       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.192164e-04 std=7.275963e-03
+  B20_T8       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.225563e-04 std=7.245802e-03
+  B21_TP8      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.175952e-04 std=7.237731e-03
+  B22_CP6      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.196905e-04 std=7.233860e-03
+  B23_CP4      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.188326e-04 std=7.232943e-03
+  B24_CP2      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.221865e-04 std=7.290675e-03
+  B25_P2       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.213550e-04 std=7.235916e-03
+  B26_P4       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.226546e-04 std=7.239115e-03
+  B27_P6       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.225158e-04 std=7.240491e-03
+  B28_P8       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.193187e-04 std=7.236501e-03
+  B29_P10      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.223447e-04 std=7.237164e-03
+  B30_PO8      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.255108e-04 std=7.241627e-03
+  B31_PO4      type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.202201e-04 std=7.235657e-03
+  B32_O2       type=eeg      min=-1.638375e-02 max=1.638325e-02 mean=4.226599e-04 std=7.237383e-03
+  A1           type=misc     min=-1.638375e-02 max=1.638325e-02 mean=-2.476663e-05 std=1.486099e-03
+  A2           type=misc     min=-1.638375e-02 max=1.638325e-02 mean=4.168108e-04 std=7.227772e-03
+  LOC          type=eog      min=-1.638375e-02 max=1.638325e-02 mean=4.203058e-04 std=7.231998e-03
+  ROC          type=eog      min=-1.638375e-02 max=1.638325e-02 mean=4.165106e-04 std=7.225198e-03
+  EMG1         type=emg      min=-1.638375e-02 max=1.638325e-02 mean=4.174116e-04 std=7.229109e-03
+  EMG2         type=emg      min=-1.638375e-02 max=1.638325e-02 mean=4.136814e-04 std=7.222940e-03
+  ECG1         type=ecg      min=-1.638375e-02 max=1.638325e-02 mean=4.211682e-04 std=7.234995e-03
+  ECG2         type=ecg      min=-1.638375e-02 max=1.638325e-02 mean=4.198677e-04 std=7.231592e-03
+  Status       type=stim     min=0.000000e+00 max=0.000000e+00 mean=0.000000e+00 std=0.000000e+00
+
+==========================================================================================
+
+[... excerpt: the full report continues with every other recording (9876 lines in total) ...]

@@ -1,0 +1,24 @@
+{
+    "DS006576": {
+        "config": {
+            "model_name": "reve",
+            "sfreq": 200,
+            "window_size": 2000,
+            "min_channels": 1,
+            "requires_positions": true,
+            "v_to_model": 1,
+            "z_score": true,
+            "model_channels": null,
+            "batch_size": 16,
+            "device": "cuda",
+            "windows_path": "./PreProcessed-Datasets/DS006576/PreProcessed-EEG"
+        },
+        "warnings": [
+            "Windows at 256.0 Hz will be resampled to 200 Hz",
+            "Windows of 400 samples will be regrouped into windows of 2000 samples (the incomplete last window of each recording is dropped)"
+        ],
+        "errors": [],
+        "status": "ok",
+        "updated": "2026-10-29T17:53:52"
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "DS006576": {
+        "config": {
+            "model_name": "luna",
+            "sfreq": 256,
+            "window_size": 1280,
+            "min_channels": 1,
+            "requires_positions": true,
+            "v_to_model": 1000000.0,
+            "z_score": true,
+            "model_channels": null,
+            "batch_size": 16,
+            "device": "cuda",
+            "windows_path": "./PreProcessed-Datasets/DS006576/PreProcessed-EEG"
+        },
+        "warnings": [
+            "Windows of 512 samples will be regrouped into windows of 1280 samples (the incomplete last window of each recording is dropped)"
+        ],
+        "errors": [],
+        "status": "ok",
+        "updated": "2026-10-29T17:53:54"
+    }
+}
