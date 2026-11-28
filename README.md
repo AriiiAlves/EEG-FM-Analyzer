@@ -19,7 +19,7 @@ Clean any EEG dataset, encode it with 8 foundation models, and compare their lat
 [UMAP benchmark](#-part-2--models_benchpy) •
 [Models](#-supported-models) •
 [demo.py](#-demopy) •
-[Development](DEVELOPMENT.md)
+[Development](./Docs/DEVELOPMENT.md)
 
 </div>
 
@@ -174,7 +174,7 @@ dm.preprocess_and_window("DS006923", montage="keep", skip_cleaning=True, down_fr
 |---|---|---|---|
 | `output_dir` | — | Folder inside `PreProcessed-Datasets/` | One per dataset **and** per set of settings. Changing settings? Use a new name |
 | `channels_treatment` | `None` | Function `raw → raw` applied first to every recording | Needed when names don't match a montage, EOG/ECG aren't typed, or there are non-scalp channels. See [below](#channel-names-and-montages) |
-| `montage` | `""` | Gives each channel a 3D position (needed for interpolation, topomaps and several models) | Pass an MNE name, e.g. `"colin27_1020"` for 10-20 names ([MONTAGES.md](MONTAGES.md)). `"keep"` if the file or your `channels_treatment` already sets positions. `""` auto-detects, but **asks you** if several montages fit: avoid it in unattended runs |
+| `montage` | `""` | Gives each channel a 3D position (needed for interpolation, topomaps and several models) | Pass an MNE name, e.g. `"colin27_1020"` for 10-20 names ([./Docs/MONTAGES.md](./Docs/MONTAGES.md)). `"keep"` if the file or your `channels_treatment` already sets positions. `""` auto-detects, but **asks you** if several montages fit: avoid it in unattended runs |
 | `value_multiplier` | `1.0` | Multiplies the data to get **Volts** | `1.0` if the file is in V (most EEGDash/MOABB). `1e-6` if in µV. Wrong units make the models see noise; the benchmark warns if windows don't look like Volts |
 
 ### Cleaning
@@ -207,7 +207,7 @@ dm.preprocess_and_window("DS006923", montage="keep", skip_cleaning=True, down_fr
 
 ## Channel names and montages
 
-Every EEG channel needs a 3D position, and its name must match the montage **exactly** (case-sensitive; [MONTAGES.md](MONTAGES.md) lists every MNE montage and its names). Fix mismatches in a `channels_treatment`, defined at **module level** (it is sent to parallel workers, so no lambdas):
+Every EEG channel needs a 3D position, and its name must match the montage **exactly** (case-sensitive; [./Docs/MONTAGES.md](./Docs/MONTAGES.md) lists every MNE montage and its names). Fix mismatches in a `channels_treatment`, defined at **module level** (it is sent to parallel workers, so no lambdas):
 
 ```python
 def my_channels(raw):
@@ -370,7 +370,7 @@ BenchEEGPT.expected_channels()   # list the channel names a model accepts (no da
 
 </details>
 
-Want another model? See [Adding a new model](DEVELOPMENT.md#adding-a-new-model).
+Want another model? See [Adding a new model](./Docs/DEVELOPMENT.md#adding-a-new-model).
 
 ## API
 
@@ -479,7 +479,7 @@ The benchmark step draws, for every model: `WINDOWS_MODE`, then `avg` / `median`
 
 ## 🤝 Contributing
 
-Internals, parallelism, caching and how to add a model are documented in **[DEVELOPMENT.md](DEVELOPMENT.md)**.
+Internals, parallelism, caching and how to add a model are documented in **[./Docs/DEVELOPMENT.md](./Docs/DEVELOPMENT.md)**.
 
 ## 📜 License
 

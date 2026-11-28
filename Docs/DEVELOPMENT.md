@@ -1,6 +1,6 @@
 # Development notes
 
-Internals of `preprocessing.py` and `models_bench.py`: how they are built, why, and where they can break. For usage, see the [README](README.md).
+Internals of `preprocessing.py` and `models_bench.py`: how they are built, why, and where they can break. For usage, see the [README](../README.md).
 
 ## Contents
 
@@ -29,7 +29,7 @@ Internals of `preprocessing.py` and `models_bench.py`: how they are built, why, 
 ## Environment
 
 - **Python 3.12**, pinned in `requirements.txt` (torch 2.14 with CUDA 13 wheels, braindecode 1.8.1, MNE 1.13.2, eegdash 0.9.1, moabb 1.7.2, pyprep 0.9.0, umap-learn, reportlab).
-- **BrainOmni** is not on PyPI. Its source is vendored in [`Models/BrainOmni/`](Models/BrainOmni/) and `models_bench.py` adds that folder to `sys.path`. Upstream pins CUDA 12.4 / torch 2.5.1; this project runs it on `requirements.txt`.
+- **BrainOmni** is not on PyPI. Its source is vendored in [`Models/BrainOmni/`](../Models/BrainOmni/) and `models_bench.py` adds that folder to `sys.path`. Upstream pins CUDA 12.4 / torch 2.5.1; this project runs it on `requirements.txt`.
 - All other weights come from Hugging Face via Braindecode (HF cache). BrainOmni weights and the REVE position bank go to `Model-Benchmarks/<model>/ckpt_collection/`.
 - `DatasetManager()` creates `./data` (downloads/cache: EEGDash `cache_dir`, MOABB download dir) and `./PreProcessed-Datasets` relative to the **current working directory**.
 - **Slow imports:** with `.venv` on a network drive, importing torch/MNE/braindecode/eegdash/moabb takes minutes. `demo.py` imports each library only in the step that needs it (preprocessing never loads torch), but each preprocessing worker re-imports its libraries, and montage detection reads the first recording before workers start.
