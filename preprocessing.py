@@ -40,6 +40,30 @@ import eegdash
 import pandas as pd
 #others
 import contextlib
+import warnings
+
+
+class EpochedRecordingWarning(UserWarning):
+    """Recording was stored as epochs and EEGDash joined them end to end into one continuous raw."""
+
+
+def epoch_count(raw) -> int | None:
+    """Number of epochs EEGDash joined into this raw (from "Converted from N epochs" in info["description"]), or None if continuous."""
+    match = re.search(r"Converted from (\d+) epochs", raw.info.get("description") or "")
+    return int(match.group(1)) if match else None
+
+
+def warn_if_epoched(raw, label:str="recording") -> int | None:
+    """Warns when the raw is epoched data joined by EEGDash. Returns the number of epochs (None if continuous)."""
+    n_epochs = epoch_count(raw)
+    if(n_epochs is not None):
+        warnings.warn(
+            f"{label} is EPOCHED data: EEGDash joined {n_epochs} epochs end to end into one raw "
+            f"({raw.info.get('description')}). The joins are artificial discontinuities, not a real continuous recording, "
+            f"and the original event positions were moved to each epoch start. Windows are kept inside each epoch, "
+            f"but check the event labels before interpreting the results.",
+            EpochedRecordingWarning, stacklevel=2)
+    return n_epochs
 
 class DatasetManager():
     def __init__(self):
@@ -622,12 +646,11 @@ class DatasetManager():
         (duration 0, at each epoch start) up to the next annotation or the epoch end, so every window gets the label of its epoch.
         Continuous recordings are returned as they are. Runs after resampling (window_size is in samples at the final sampling rate).
         """
-        match = re.search(r"Converted from (\d+) epochs", raw.info.get("description") or "")
-        if(match is None):
+        n_epochs = epoch_count(raw)
+        if(n_epochs is None):
             return raw
 
         sfreq = raw.info["sfreq"]
-        n_epochs = int(match.group(1))
         # Epoch boundaries (proportional: resampling may round the total length by a sample)
         bounds = np.round(np.arange(n_epochs + 1) * raw.n_times / n_epochs).astype(int)
         epochs = list(zip(bounds[:-1], bounds[1:]))
@@ -722,6 +745,9 @@ class DatasetManager():
             if (not record.raw):
                 print(f"[Skipping] Path missing for subject {sub_id}")
                 return False
+
+            # Epoched data joined by EEGDash: warn, so the user knows the recording isn't truly continuous
+            warn_if_epoched(record.raw, label=f"Recording {record_idx} (subject {sub_id})")
 
             # 2. Pipeline de pré-processamento aplicado isoladamente ao registro
             single_ds = BaseConcatDataset([record])
