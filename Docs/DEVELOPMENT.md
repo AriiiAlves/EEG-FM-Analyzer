@@ -89,7 +89,7 @@ preprocess_and_window()                                   (main process)
  └─ print "Finished Processing. Succesfully processed subjects: X/N"   (X and N count recordings)
 ```
 
-**Epoched recordings (step 13b).** EEGDash loads an epoched EEGLAB file as one raw: epochs joined end to end, with a zero-duration annotation at each epoch start. Step 13b crops the end of each epoch to a whole number of windows and stretches each annotation over its epoch, so every window carries the epoch label (`PostClosed` / `PostOpen` in ds006923). Each epoch loses less than one window (none when its length is a multiple of `window_size`; 50 s at 256 Hz = 25 × 512). Continuous recordings are untouched.
+**Epoched recordings (step 13b).** EEGDash loads an epoched EEGLAB file as one raw: epochs joined end to end, with a zero-duration annotation at each epoch start. Step 13b crops the end of each epoch to a whole number of windows and stretches each annotation over its epoch, so every window carries the epoch label (`PostClosed` / `PostOpen` in ds006923). Each epoch loses less than one window (none when its length is a multiple of `window_size`; 50 s at 256 Hz = 25 × 512). Continuous recordings are untouched. Before any processing, `warn_if_epoched` emits an `EpochedRecordingWarning` for these recordings (detected by `"Converted from N epochs"` in `info["description"]`, see the README).
 
 ### Parallel processing
 
@@ -181,6 +181,9 @@ Name-mangled (`__name`) except `_process_single_subject`. Step numbers refer to 
 | 8 | `_process_single_subject`'s `montage` argument is unused (`self.montage` is used) | `_process_single_subject` |
 | 9 | EOG/ECG typed as `eeg` → step 7 skipped and montage check may fail on them | `__eliminate_artifacts` |
 | 10 | Nothing checks units during preprocessing; `models_bench.py` only warns afterwards (median \|x\| > 1e-3) | `__apply_multiplier` |
+| 11 | Epoched recordings are processed as one joined raw: filters/ICA run across the artificial joins and all events share one recording | `__align_epochs_to_windows` |
+
+> **TODO (epoched data / events):** split epoched recordings by annotation/event into separate files *before* preprocessing, so each event goes through the pipeline on its own and ends up in its own window(s). This removes the artificial joins and lets the models distinguish events cleanly. Today the code only warns (`EpochedRecordingWarning`, emitted by `warn_if_epoched` at the start of `_process_single_subject`) and windows inside each epoch.
 
 ---
 

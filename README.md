@@ -164,7 +164,20 @@ dm.preprocess_and_window("DS006923", montage="keep", skip_cleaning=True, down_fr
 | **Artifacts before interpolation** | Interpolated channels are copies of their neighbours and would distort ICA. Bad channels are rebuilt after the artifacts are gone. |
 | **Notch at 50 _and_ 60 Hz** | Each notch removes well under 1 Hz. Using the **same** notch on every dataset stops models from separating datasets by their mains frequency. |
 
-> **Epoched recordings** (e.g. ds006923, 4 × 50 s): each epoch is cropped to whole windows so no window mixes two epochs, and every window gets its epoch's label.
+### Epoched vs. continuous data
+
+- **Continuous data** is one uninterrupted recording (channels × samples), with events marked at their real time.
+- **Epoched data** is a set of separate segments already cut around events (epochs × channels × samples). The time between epochs is gone.
+
+The conversion is done by **EEGDash, not by this code**, when it loads an epoched EEGLAB `.set` (`_load_raw_from_eeglab_epochs` in `eegdash/dataset/io.py`):
+
+1. Reads the epochs with `mne.io.read_epochs_eeglab` (or a manual fallback reader, tagged `[manual fallback]` in the description).
+2. Joins them end to end: epoch `i` fills samples `[i·n_times, (i+1)·n_times)` → (channels × epochs·samples).
+3. Wraps the result in a regular `mne.io.RawArray`.
+4. Rebuilds the events as zero-duration annotations at each epoch start (+ `tmin`), since the original positions pointed to a recording that no longer exists.
+5. Writes `"Converted from N epochs (X s each)"` in `raw.info["description"]`.
+
+The result **looks** continuous but has artificial joins between epochs. `preprocessing.py` detects it from that description, emits an `EpochedRecordingWarning`, crops each epoch to whole windows (no window mixes two epochs) and gives every window its epoch's label (e.g. ds006923, 4 × 50 s). Filters still run across the joins, so expect small edge effects near them.
 
 ## Parameters of `preprocess_and_window`
 
