@@ -44,9 +44,15 @@ Clean any EEG dataset, encode it with 8 foundation models, and compare their lat
 
 **1. Preprocessing**: PSD of subject 110 (WAKE) before and after cleaning (noisy channels interpolated, notch at 50/60 Hz, 0.1–75 Hz band-pass, resampled to 256 Hz).
 
-| Before | After |
-|---|---|
-| ![PSD before cleaning](Examples/PreProcessed-Datasets/DS006576/Recordings-PSDs/before/psd_recording_6_before.png) | ![PSD after cleaning](Examples/PreProcessed-Datasets/DS006576/Recordings-PSDs/after/psd_recording_6_after.png) |
+<p align="center">
+  <b>Before</b><br>
+  <img src="Examples/PreProcessed-Datasets/DS006576/Recordings-PSDs/before/psd_recording_6_before.png" alt="PSD of subject 110 before cleaning" width="80%">
+</p>
+
+<p align="center">
+  <b>After</b><br>
+  <img src="Examples/PreProcessed-Datasets/DS006576/Recordings-PSDs/after/psd_recording_6_after.png" alt="PSD of subject 110 after cleaning" width="80%">
+</p>
 
 **2. Benchmark**: LaBraM embeddings averaged per subject. Without any fine-tuning, the WAKE subjects form their own cluster.
 
