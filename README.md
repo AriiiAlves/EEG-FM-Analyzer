@@ -15,7 +15,7 @@ Clean any EEG dataset, encode it with 8 foundation models, and compare their lat
 [![Last commit](https://img.shields.io/github/last-commit/AriiiAlves/EEG-FM-Analyzer)](https://github.com/AriiiAlves/EEG-FM-Analyzer/commits/main)
 
 [Get started](#-get-started) •
-[Example](#-example-sleep-stages-ds006576) •
+[Example](#-example-motor-imagery-bnci2014_001) •
 [Preprocessing](#-part-1--preprocessingpy) •
 [UMAP benchmark](#-part-2--models_benchpy) •
 [Models](#-supported-models) •
@@ -29,7 +29,7 @@ Clean any EEG dataset, encode it with 8 foundation models, and compare their lat
 ## ✨ Highlights
 
 - **Any dataset in.** EEGDash (hundreds of OpenNeuro datasets), MOABB, TUH, NMT, Sleep-EDF, or any Braindecode `BaseConcatDataset`.
-- **One clean pipeline.** Bad-channel detection (pyprep + RANSAC), ICA/SSP artifact removal, interpolation, re-reference, notch, band-pass, resampling and windowing, in parallel.
+- **One clean pipeline.** Bad-channel detection (pyprep + RANSAC), interpolation, notch, band-pass, ICA/SSP artifact removal, re-reference, resampling and windowing, in parallel. Step order follows the [BESA EEG pipeline](https://brainhygienelab.wixsite.com/brain-hygiene-lab/copy-of-eeg-pipeline-1).
 - **One preprocessing, every model.** Windows are adapted on the fly to each model's sampling rate, window length, units and channels.
 - **8 foundation models.** BrainOmni, LaBraM, CBraMod, BENDR, BIOT, EEGPT, REVE, LUNA.
 - **Latent-space views.** UMAPs per window, per recording and per subject (mean / median / std), coloured by metadata or by event.
@@ -38,29 +38,29 @@ Clean any EEG dataset, encode it with 8 foundation models, and compare their lat
 
 ---
 
-## 🔬 Example: sleep stages (ds006576)
+## 🔬 Example: motor imagery (BNCI2014_001)
 
-[ds006576](https://openneuro.org/datasets/ds006576) has one resting EEG recording per subject, each from a **WAKE**, **REM** or **NREM** group.
+[BNCI2014_001](https://moabb.neurotechx.com/docs/generated/moabb.datasets.BNCI2014_001.html) (BCI Competition IV 2a) has 22 EEG + 3 EOG channels recorded while subjects imagine moving the **left hand**, **right hand**, **feet** or **tongue**. The example uses two good-quality recordings of subject 1, one from each session.
 
-**1. Preprocessing**: PSD of subject 110 (WAKE) before and after cleaning (noisy channels interpolated, notch at 50/60 Hz, 0.1–75 Hz band-pass, resampled to 256 Hz).
+**1. Preprocessing**: PSD of the session `1test` recording before and after cleaning. *Before*: the bad channel found by pyprep (`C6`) is the grey dashed line. *After*: `C6` interpolated, 50/60 Hz notch, 0.1–75 Hz band-pass, ICA with the EOG channels, average reference, resampled to 256 Hz.
 
 <p align="center">
   <b>Before</b><br>
-  <img src="Examples/PreProcessed-Datasets/DS006576/Recordings-PSDs/before/psd_recording_6_before.png" alt="PSD of subject 110 before cleaning" width="80%">
+  <img src="Examples/PreProcessed-Datasets/BNCI2014_001/Recordings-PSDs/before/psd_recording_1_before.png" alt="PSD of a BNCI2014_001 recording before cleaning, with the bad channel C6 dashed" width="80%">
 </p>
 
 <p align="center">
   <b>After</b><br>
-  <img src="Examples/PreProcessed-Datasets/DS006576/Recordings-PSDs/after/psd_recording_6_after.png" alt="PSD of subject 110 after cleaning" width="80%">
+  <img src="Examples/PreProcessed-Datasets/BNCI2014_001/Recordings-PSDs/after/psd_recording_1_after.png" alt="PSD of the same recording after cleaning" width="80%">
 </p>
 
-**2. Benchmark**: LaBraM embeddings averaged per subject. Without any fine-tuning, the WAKE subjects form their own cluster.
+**2. Benchmark**: EEGPT embeddings, one dot per 4 s window inside a trial, coloured by the imagined movement. Without any fine-tuning, most `right_hand` windows gather at the top and `tongue` at the bottom (two recordings only: suggestive, not a result).
 
 <p align="center">
-  <img src="Examples/Model-Benchmarks/labram/umap_plots/DS006576/avg/labram_DS006576_avg_by_subject_umap_label_group.png" alt="LaBraM UMAP of ds006576, one dot per subject, coloured by WAKE / REM / NREM" width="70%">
+  <img src="Examples/Model-Benchmarks/eegpt/umap_plots/BNCI2014_001/windows/eegpt_BNCI2014_001_windows_umap_label_event.png" alt="EEGPT UMAP of BNCI2014_001 windows, coloured by left hand / right hand / feet / tongue" width="70%">
 </p>
 
-📁 **[`Examples/`](./Examples/)** holds a small sample of what both tools generate for this dataset: PSDs before/after for three recordings (one of them dropped), the per-window and per-subject UMAPs of every model, and the `params.json` / `benchmark-info.json` files.
+📁 **[`Examples/`](./Examples/)** holds a small sample of what both tools generate for this dataset: the inspection report, the PSDs before/after of both recordings, the per-window UMAPs of every model (by session and by event), and the `params.json` / `benchmark-info.json` files.
 
 ---
 
@@ -68,14 +68,52 @@ Clean any EEG dataset, encode it with 8 foundation models, and compare their lat
 
 ### Install
 
+Needs **Python 3.12** (other versions are not tested) and 2 GB (CPU) to 7 GB (GPU) of disk for the environment.
+
+**1. Clone and create a virtual environment**
+
 ```bash
 git clone https://github.com/AriiiAlves/EEG-FM-Analyzer.git
 cd EEG-FM-Analyzer
-python3.12 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+python3.12 -m venv .venv
+source .venv/bin/activate              # Windows: .venv\Scripts\activate
+python -m pip install --upgrade pip
 ```
 
-> A CUDA GPU is recommended for encoding. Model weights download from Hugging Face on first use. Always run from the repository root: outputs are created relative to the current directory.
+No Python 3.12 on your system? Use [uv](https://docs.astral.sh/uv/), which downloads it for you: `uv venv --python 3.12 .venv`, activate it, then replace `pip install` with `uv pip install` below.
+
+**2. Install PyTorch for your machine** (skip this step on Linux with a recent NVIDIA driver)
+
+| Your machine | Command |
+|---|---|
+| Linux + NVIDIA driver ≥ 580 (`nvidia-smi`) | nothing: step 3 installs torch with CUDA 13 |
+| Linux / Windows + older NVIDIA driver, or Windows + any NVIDIA GPU | `pip install torch==2.14.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu126` |
+| No NVIDIA GPU (Linux / Windows) | `pip install torch==2.14.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cpu` |
+| macOS (Apple Silicon, macOS ≥ 14) | nothing: runs on CPU |
+
+The CPU build is ~1.5 GB instead of ~6 GB. Everything works on CPU; only encoding is slower.
+
+**3. Install the rest and check**
+
+```bash
+pip install -r requirements.txt
+python -c "import preprocessing, models_bench, torch; print('OK - CUDA:', torch.cuda.is_available())"
+```
+
+> Model weights download from Hugging Face on first use. Always run from the repository root: outputs are created relative to the current directory.
+
+<details>
+<summary><b>Installation problems?</b></summary>
+
+| Symptom | Fix |
+|---|---|
+| `python3.12: command not found` | Install Python 3.12 ([python.org](https://www.python.org/downloads/), `pyenv`, or the deadsnakes PPA on Ubuntu), or use `uv` as above |
+| `ensurepip is not available` when creating `.venv` (Debian / Ubuntu) | `sudo apt install python3.12-venv`, delete `.venv` and create it again |
+| `ModuleNotFoundError` although you installed everything | The environment is not active: `source .venv/bin/activate`. `which python` must point inside `.venv/` |
+| `torch.cuda.is_available()` is `False` on an NVIDIA machine | The driver is too old for CUDA 13. `pip uninstall -y torch torchaudio`, then the `cu126` command of step 2 |
+| Errors after updating the repository, or an old `.venv` | Delete `.venv` and redo steps 1–3: older versions of `requirements.txt` pinned Linux-only CUDA packages and `deepspeed` |
+
+</details>
 
 ### Two independent tools
 
@@ -160,7 +198,7 @@ dm.preprocess_and_window("DS006923", montage="keep", skip_cleaning=True, down_fr
 | `load_sleep_physionet_dataset(subject_limit=0, crop_wake_mins=30)` | Sleep-EDF | automatic |
 | `load_tuh_dataset(path, abnormal=True, subject_limit=0)` | TUH / TUH Abnormal | manual (local path) |
 | `load_nmt_dataset(path, subject_limit=0)` | NMT | manual (local path) |
-| `load_generic_dataset(dataset, subject_limit=0)` | any Braindecode `BaseConcatDataset` | — |
+| `load_generic_dataset(dataset, subject_limit=0, name="generic")` | any Braindecode `BaseConcatDataset` (`name` names the `inspect_dataset()` report) | — |
 
 - `subject_limit=N` keeps the first **N recordings** (not subjects). `0` = all. Handy for a quick test run.
 - `file_filter="acq-epochs"` keeps only files whose BIDS path contains that text (the others are never downloaded).
@@ -172,12 +210,12 @@ dm.preprocess_and_window("DS006923", montage="keep", skip_cleaning=True, down_fr
 ```
  STAGE 1 (cheap)                                  STAGE 2 (expensive)
  ─────────────────────────────────                ─────────────────────────────────────
- 1. channels_treatment  rename / drop             7. ICA or SSP       EOG / ECG removal
- 2. montage             3D positions              8. keep EEG only
- 3. verify positions    every channel placed      9. interpolate bads (spherical spline)
- 4. × value_multiplier  convert to Volts         10. re-reference     average or custom
- 5. PSD "before"                                 11. notch            50 / 60 Hz
- 6. detect bad channels pyprep (+ RANSAC)        12. band-pass        l_freq – h_freq
+ 1. channels_treatment  rename / drop             7. interpolate bads (spherical spline)
+ 2. montage             3D positions              8. notch            50 / 60 Hz
+ 3. verify positions    every channel placed      9. band-pass        l_freq – h_freq
+ 4. × value_multiplier  convert to Volts         10. ICA or SSP       EOG / ECG removal
+ 5. detect bad channels pyprep (+ RANSAC)        11. keep EEG only
+ 6. PSD "before"        bad channels marked     12. re-reference     average or custom
                 │                                13. resample         down_freq
                 ▼                                14. PSD "after"
      too many bads? ──► drop recording           ──► fixed-length windows ──► disk
@@ -188,7 +226,9 @@ dm.preprocess_and_window("DS006923", montage="keep", skip_cleaning=True, down_fr
 | **Two stages** | Bad-channel detection is cheap. Checking `bad_ch_tolerance` before ICA/filtering drops unusable recordings before the expensive work. |
 | **Per recording, not per subject** | A subject can have many runs (BNCI2014_001 has 12). One bad run drops only that run. |
 | **Units first (step 4)** | MNE and the models expect **Volts**. Converting early means every later step sees the same unit. |
-| **Artifacts before interpolation** | Interpolated channels are copies of their neighbours and would distort ICA. Bad channels are rebuilt after the artifacts are gone. |
+| **BESA order: bad channels → filters → ICA** | Steps 7–10 follow the [BESA EEG pipeline](https://brainhygienelab.wixsite.com/brain-hygiene-lab/copy-of-eeg-pipeline-1). ICA works better on filtered data without broken channels. Interpolated channels stay marked as bad (so the "after" PSD shows them) but are cleaned by ICA/SSP and re-referenced like the others. They add no information, so ICA uses at most one component per good channel. |
+| **Re-reference after ICA** | BESA re-references first. Here it comes after interpolation and ICA, so bad channels and artifacts don't spread into every channel through the reference, and a custom reference (whose channels are removed) is applied to clean data. |
+| **EEG-only after ICA (step 11)** | ICA/SSP needs the EOG/ECG channels to find the artifacts; they are dropped right after. |
 | **Notch at 50 _and_ 60 Hz** | Each notch removes well under 1 Hz. Using the **same** notch on every dataset stops models from separating datasets by their mains frequency. |
 
 ### Epoched vs. continuous data

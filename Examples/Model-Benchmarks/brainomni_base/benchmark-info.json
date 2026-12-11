@@ -1,5 +1,5 @@
 {
-    "DS006576": {
+    "BNCI2014_001": {
         "config": {
             "model_name": "brainomni_base",
             "sfreq": 256,
@@ -10,12 +10,12 @@
             "z_score": true,
             "model_channels": null,
             "batch_size": 16,
-            "device": "cuda",
-            "windows_path": "./PreProcessed-Datasets/DS006576/PreProcessed-EEG"
+            "device": "cpu",
+            "windows_path": "./PreProcessed-Datasets/BNCI2014_001/PreProcessed-EEG"
         },
         "warnings": [],
         "errors": [],
         "status": "ok",
-        "updated": "2026-10-29T17:53:47"
+        "updated": "2026-12-10T21:09:18"
     }
 }

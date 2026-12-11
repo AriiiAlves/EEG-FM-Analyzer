@@ -1,5 +1,5 @@
 {
-    "DS006576": {
+    "BNCI2014_001": {
         "config": {
             "model_name": "eegpt",
             "sfreq": 256,
@@ -73,18 +73,15 @@
                 "O2"
             ],
             "batch_size": 16,
-            "device": "cuda",
-            "windows_path": "./PreProcessed-Datasets/DS006576/PreProcessed-EEG"
+            "device": "cpu",
+            "windows_path": "./PreProcessed-Datasets/BNCI2014_001/PreProcessed-EEG"
         },
         "warnings": [
-            "Channels not supported by the model (dropped): ['P9', 'Iz', 'AFz', 'P10']",
-            "Model channels missing in the recording (2/62): ['PO5', 'PO6']",
-            "Channels not supported by the model (dropped): ['P9', 'Iz', 'AFz', 'P10']",
-            "Model channels missing in the recording (2/62): ['PO5', 'PO6']",
+            "Model channels missing in the recording (40/62): ['FP1', 'FPZ', 'FP2', 'AF7', 'AF3', 'AF4', 'AF8', 'F7', 'F5', 'F3', 'F1', 'F2', 'F4', 'F6', 'F8', 'FT7', 'FC5', 'FC6', 'FT8', 'T7', 'T8', 'TP7', 'CP5', 'CP6', 'TP8', 'P7', 'P5', 'P3', 'P4', 'P6', 'P8', 'PO7', 'PO5', 'PO3', 'PO4', 'PO6', 'PO8', 'O1', 'OZ', 'O2']",
             "Windows of 512 samples will be regrouped into windows of 1024 samples (the incomplete last window of each recording is dropped)"
         ],
         "errors": [],
         "status": "ok",
-        "updated": "2026-10-29T17:53:51"
+        "updated": "2026-12-10T21:09:21"
     }
 }

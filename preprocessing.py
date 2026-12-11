@@ -268,7 +268,8 @@ class DatasetManager():
                 self.__print_section("BRAinDECODE DATASET OVERVIEW")
 
                 self.__print_value("Dataset class", type(dataset).__name__)
-                self.__print_value("Number of recordings", len(dataset))
+                self.__print_value("Number of recordings", len(dataset.datasets))
+                self.__print_value("Total samples", len(dataset)) # len() of a BaseConcatDataset counts samples, not recordings
 
                 print("\nDataset description:")
                 self.__print_dataframe("Description", dataset.description)
@@ -293,8 +294,8 @@ class DatasetManager():
 
                     self.__print_value("Entry class", type(entry).__name__)
                     self.__print_value(
-                        "Entry length",
-                        self.__safe_getattr(entry, "__len__"),
+                        "Entry length (samples)",
+                        len(entry),
                     )
                     self.__print_value(
                         "Description",
@@ -403,11 +404,15 @@ class DatasetManager():
         if(subject_limit != 0):
             self.dataset = BaseConcatDataset(self.dataset.datasets[:subject_limit])
     
-    def load_generic_dataset(self, dataset:BaseConcatDataset, subject_limit:int=0):
-        assert dataset, "[ERROR] Dataset does not exist in EEGDash database."
+    def load_generic_dataset(self, dataset:BaseConcatDataset, subject_limit:int=0, name:str="generic"):
+        """
+        Any Braindecode BaseConcatDataset (e.g. a subset of recordings). name: used by inspect_dataset() for the report file.
+        """
+        assert dataset, "[ERROR] Empty or missing dataset."
 
         self.dataset = dataset
-        
+        self.dataset_name = name
+
         if(subject_limit != 0):
             self.dataset = BaseConcatDataset(self.dataset.datasets[:subject_limit])
     
@@ -450,6 +455,7 @@ class DatasetManager():
     def __eliminate_artifacts(self, raw:mne.io.Raw, run:bool=True, ica:bool=True):
         """
         Receives raw input (mne.io.raw object). Eliminate ECG/EOG artifacts (if there are any channels).
+        Runs after the interpolation: the interpolated channels stay marked as bad, but are cleaned too.
         """
         if(not run):
             print("[Eliminate artifacts] Run=False. Skipping")
@@ -462,40 +468,50 @@ class DatasetManager():
         # Nothing to remove without EOG/ECG channels (skips the costly ICA fit)
         if(not has_eog and not has_ecg):
             print("[Eliminate artifacts] No EOG/ECG channels found. Skipping")
+            return raw
 
-        # ICA has a big computational cost
-        elif(ica):
-            # Filtered copy for stable ICA decomposition (ICA performs poorly if trained on low-frequency drifts (< 1.0Hz)
-            raw_ica = raw.copy().filter(l_freq=1.0, h_freq=None, fir_design="firwin", verbose="ERROR")
-            ica = ICA(n_components=15, random_state=42, method="fastica")
-            ica.fit(raw_ica) # Train ICA model with raw data
+        # ICA and SSP skip the channels marked as bad: the interpolated channels would keep the artifacts copied from their
+        # neighbours. Unmarked while cleaning, then marked again (they stay visible in the "after" PSD)
+        bads = raw.info["bads"]
+        n_good = len(mne.pick_types(raw.info, eeg=True, exclude=bads))
+        raw.info["bads"] = []
+        try:
+            # ICA has a big computational cost
+            if(ica):
+                # Filtered copy for stable ICA decomposition (ICA performs poorly if trained on low-frequency drifts (< 1.0Hz)
+                raw_ica = raw.copy().filter(l_freq=1.0, h_freq=None, fir_design="firwin", verbose="ERROR")
+                # Interpolated channels are combinations of the good ones (add no rank): at most one component per good channel
+                ica = ICA(n_components=min(15, n_good), random_state=42, method="fastica")
+                ica.fit(raw_ica) # Train ICA model with raw data
 
-            bads = []
-            # Find ocular artifacts using LOC and ROC
-            if(has_eog): 
-                eog_indices, _ = ica.find_bads_eog(raw)
-                bads.extend(eog_indices)
-            # Find cardiac artifacts using ECG
-            if(has_ecg): 
-                ecg_indices, _ = ica.find_bads_ecg(raw) # If ch_name = None, MNE checks raw for any channels marked as type
-                bads.extend(ecg_indices)
-            # Mark components to remove
-            ica.exclude = list(set(bads))
-            print(f"[Eliminate artifacts] ICA removed components: {ica.exclude}")
-            # Remove components and reconstruct EEG signal. Applies to original raw.
-            ica.apply(raw)
+                exclude = []
+                # Find ocular artifacts using LOC and ROC
+                if(has_eog): 
+                    eog_indices, _ = ica.find_bads_eog(raw)
+                    exclude.extend(eog_indices)
+                # Find cardiac artifacts using ECG
+                if(has_ecg): 
+                    ecg_indices, _ = ica.find_bads_ecg(raw) # If ch_name = None, MNE checks raw for any channels marked as type
+                    exclude.extend(ecg_indices)
+                # Mark components to remove
+                ica.exclude = list(set(exclude))
+                print(f"[Eliminate artifacts] ICA removed components: {ica.exclude}")
+                # Remove components and reconstruct EEG signal. Applies to original raw.
+                ica.apply(raw)
 
-        # SSP is faster than ICA
-        else:
-            if (has_eog):
-                projs_eog, _ = compute_proj_eog(raw, n_grad=0, n_mag=0, n_eeg=1, verbose="ERROR")
-                raw.add_proj(projs_eog)
+            # SSP is faster than ICA
+            else:
+                if (has_eog):
+                    projs_eog, _ = compute_proj_eog(raw, n_grad=0, n_mag=0, n_eeg=1, verbose="ERROR")
+                    raw.add_proj(projs_eog)
 
-            if has_ecg:
-                projs_ecg, _ = compute_proj_ecg(raw, n_grad=0, n_mag=0, n_eeg=1, verbose="ERROR")
-                raw.add_proj(projs_ecg)
+                if has_ecg:
+                    projs_ecg, _ = compute_proj_ecg(raw, n_grad=0, n_mag=0, n_eeg=1, verbose="ERROR")
+                    raw.add_proj(projs_ecg)
 
-            raw.apply_proj()
+                raw.apply_proj()
+        finally:
+            raw.info["bads"] = bads
 
         return raw
 
@@ -521,19 +537,25 @@ class DatasetManager():
     def __define_reference(self, raw:mne.io.Raw, ref_channels:list[str]=[]):
         """
         Receives raw input (mne.io.raw object). Define reference based in custom channels. If ref_channels=[] (empty), it will be calculated the average reference (CAR).
+        Runs after the interpolation: the interpolated channels stay marked as bad, but are re-referenced too (and are part of the average).
         """
-        if(len(ref_channels) == 0): 
-            raw.set_eeg_reference(ref_channels='average')
-            return raw
-
         for ch in ref_channels:
             if(ch not in raw.ch_names or 'eeg' not in raw.get_channel_types(picks=ch)):
                 assert False, "Bad references: It is not eeg-type or it doesn't exists"
 
-        print(f"[Define Reference] Applying with reference channels: {ref_channels}")
-
-        raw.set_eeg_reference(ref_channels=ref_channels)
-        raw.drop_channels(ref_channels)
+        # MNE only re-references the channels not marked as bad: the interpolated channels would keep the old reference
+        # (more power, low correlation with their neighbours). Unmarked while re-referencing, then marked again
+        bads = raw.info["bads"]
+        raw.info["bads"] = []
+        try:
+            if(len(ref_channels) == 0):
+                raw.set_eeg_reference(ref_channels='average')
+            else:
+                print(f"[Define Reference] Applying with reference channels: {ref_channels}")
+                raw.set_eeg_reference(ref_channels=ref_channels)
+                raw.drop_channels(ref_channels)
+        finally:
+            raw.info["bads"] = [ch for ch in bads if ch in raw.ch_names] # Reference channels were dropped
         return raw
 
     def __verify_montage(self, raw:mne.io.Raw):
@@ -617,8 +639,9 @@ class DatasetManager():
         psd = raw.compute_psd(verbose=False)
         fig1 = psd.plot(show=False)
         fig2 = psd.plot_topomap(show=False)
-        fig1.suptitle(f"Recording {record_idx}, Subject {sub_id} ({group}) PSD")
-        fig2.suptitle(f"Recording {record_idx}, Subject {sub_id} ({group}) PSD Topomap")
+        title = f"Recording {record_idx}, Subject {sub_id}" + (f" ({group})" if group else "") # Datasets without groups: no "()"
+        fig1.suptitle(f"{title} PSD")
+        fig2.suptitle(f"{title} PSD Topomap")
 
         fig1.savefig(psd_dir / f"psd_recording_{record_idx}_{sub_dir}.png", dpi=150, bbox_inches="tight") # DPI 150 economiza espaço/tempo
         fig2.savefig(psd_dir / f"psd_topomap_recording_{record_idx}_{sub_dir}.png", dpi=150, bbox_inches="tight")
@@ -766,14 +789,14 @@ class DatasetManager():
                 Preprocessor(self.__verify_montage, apply_on_array=False),
                 # 4. Values multiplier (unit conversion)
                 Preprocessor(self.__apply_multiplier, value_multiplier=value_multiplier, apply_on_array=False),
-                # 5. PSD (Before)
+                # 5. Detect bad channels (skip_cleaning: only the bads already marked in the file)
+                *([] if skip_cleaning else [Preprocessor(self.__auto_detect_bads, ransac=ransac, apply_on_array=False)]),
+                # 6. PSD (Before)
                 Preprocessor(self.__psd_gen,
                              sub_id=sub_id,
                              record_idx=record_idx,
                              group=group,
                              output_dir=output_dir, sub_dir="before", apply_on_array=False),
-                # 6. Detect bad channels (skip_cleaning: only the bads already marked in the file)
-                *([] if skip_cleaning else [Preprocessor(self.__auto_detect_bads, ransac=ransac, apply_on_array=False)]),
                 ],
             )
 
@@ -794,16 +817,12 @@ class DatasetManager():
 
                 return False
             else:
-                # Stage 2: artifact removal, interpolation, reference, filtering and resampling
-                # skip_cleaning (already preprocessed): no ICA, notch or band-pass (steps 7, 11 and 12)
+                # Stage 2: interpolation, filtering, artifact removal, reference and resampling (order of the BESA pipeline:
+                # bad channels -> filtering -> ICA). skip_cleaning (already preprocessed): no notch, band-pass or ICA (steps 8 to 10)
                 cleaning = [] if skip_cleaning else [
-                    # 7. Eliminate EOG/ECG artifacts (ICA is fit on good channels only, so it runs before interpolation)
-                    Preprocessor(self.__eliminate_artifacts, run=treat_artifacts, ica=ica, apply_on_array=False),
-                ]
-                filtering = [] if skip_cleaning else [
-                    # 11. Notch filter (power line noise)
+                    # 8. Notch filter (power line noise)
                     Preprocessor(self.__notch_filter, notch_freqs=notch_freqs, apply_on_array=False),
-                    # 12. Band-pass filter
+                    # 9. Band-pass filter
                     Preprocessor(
                         "filter",
                         l_freq=l_freq,
@@ -811,18 +830,20 @@ class DatasetManager():
                         method="fir",
                         fir_design="firwin",
                     ),
+                    # 10. Eliminate EOG/ECG artifacts (on the filtered signal, interpolated channels included)
+                    Preprocessor(self.__eliminate_artifacts, run=treat_artifacts, ica=ica, apply_on_array=False),
                 ]
+
                 preprocess(
                     single_ds,
                     [
-                    *cleaning,
-                    # 8. Drop aux channels (non-eeg)
-                    Preprocessor(self.__drop_aux_channels, apply_on_array=False),
-                    # 9. Interpolate bad channels (rebuilt from the artifact-free neighbors)
+                    # 7. Interpolate bad channels (spherical spline from the good neighbours)
                     Preprocessor(self.__interpolate_bads_if_any, apply_on_array=False),
-                    # 10. Set A1/A2 reference
+                    *cleaning,
+                    # 11. Drop aux channels (non-EEG). After step 10, which needs the EOG/ECG channels
+                    Preprocessor(self.__drop_aux_channels, apply_on_array=False),
+                    # 12. Set reference (average, or custom channels)
                     Preprocessor(self.__define_reference, ref_channels=ref_channels, apply_on_array=False),
-                    *filtering,
                     # 13. Downsampling
                     Preprocessor("resample", sfreq=down_freq),
                     # 13b. Epoched recordings: crop each epoch to whole windows and label them (continuous recordings are unchanged)

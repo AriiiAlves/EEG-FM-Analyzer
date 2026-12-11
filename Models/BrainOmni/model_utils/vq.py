@@ -3,7 +3,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import random
-import deepspeed.comm as dist
+import torch.distributed as dist  # upstream uses deepspeed.comm (same API); only needed for multi-GPU training
 from typing import List
 from math import ceil
 from einx import get_at
@@ -52,7 +52,7 @@ def pack_one(t, pattern):
 
 
 def world_size():
-    if dist.is_initialized():
+    if dist.is_available() and dist.is_initialized():
         return dist.get_world_size()
     return 1
 
