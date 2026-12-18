@@ -15,7 +15,7 @@ Clean any EEG dataset, encode it with 8 foundation models, and compare their lat
 [![Last commit](https://img.shields.io/github/last-commit/AriiiAlves/EEG-FM-Analyzer)](https://github.com/AriiiAlves/EEG-FM-Analyzer/commits/main)
 
 [Get started](#-get-started) •
-[Example](#-example-motor-imagery-bnci2014_001) •
+[Example](#-example-sleep-and-wakefulness-ds006576) •
 [Preprocessing](#-part-1--preprocessingpy) •
 [UMAP benchmark](#-part-2--models_benchpy) •
 [Models](#-supported-models) •
@@ -32,35 +32,58 @@ Clean any EEG dataset, encode it with 8 foundation models, and compare their lat
 - **One clean pipeline.** Bad-channel detection (pyprep + RANSAC), interpolation, notch, band-pass, ICA/SSP artifact removal, re-reference, resampling and windowing, in parallel. Step order follows the [BESA EEG pipeline](https://brainhygienelab.wixsite.com/brain-hygiene-lab/copy-of-eeg-pipeline-1).
 - **One preprocessing, every model.** Windows are adapted on the fly to each model's sampling rate, window length, units and channels.
 - **8 foundation models.** BrainOmni, LaBraM, CBraMod, BENDR, BIOT, EEGPT, REVE, LUNA.
-- **Latent-space views.** UMAPs per window, per recording and per subject (mean / median / std), coloured by metadata or by event.
+- **Latent-space views.** UMAPs per window, per recording and per subject (mean / median / std, optionally on z-scored embeddings), coloured by metadata or by event.
+- **Nothing fails silently.** Every warning and error of a model (dropped channels, skipped UMAPs, NaN embeddings, library warnings, crashes) goes to `Model-Benchmarks/<model>/warnings.txt`.
 - **Resumable.** Stop at any time; finished recordings, embeddings and plots are skipped on the next run.
 - **One PDF.** Every plot, status and warning organised by model → dataset → view.
 
 ---
 
-## 🔬 Example: motor imagery (BNCI2014_001)
+## 🔬 Example: sleep and wakefulness (ds006576)
 
-[BNCI2014_001](https://moabb.neurotechx.com/docs/generated/moabb.datasets.BNCI2014_001.html) (BCI Competition IV 2a) has 22 EEG + 3 EOG channels recorded while subjects imagine moving the **left hand**, **right hand**, **feet** or **tongue**. The example uses two good-quality recordings of subject 1, one from each session.
+[ds006576](https://openneuro.org/datasets/ds006576) (OpenNeuro, loaded through EEGDash) has one 64-channel EEG session per participant, 62–154 min long, in one of three conditions (the `group` column): a **REM** nap, an **NREM** nap or quiet **WAKE**. This is exactly what [`demo.py`](#-demopy) runs: of the 67 recordings, 55 are kept (10 dropped for more than 20 % bad channels, 2 with a missing data file on the server).
 
-**1. Preprocessing**: PSD of the session `1test` recording before and after cleaning. *Before*: the bad channel found by pyprep (`C6`) is the grey dashed line. *After*: `C6` interpolated, 50/60 Hz notch, 0.1–75 Hz band-pass, ICA with the EOG channels, average reference, resampled to 256 Hz.
+**1. Preprocessing**: PSD of recording 10 (subject 115, NREM) before and after cleaning. *Before*: the bad channels found by pyprep are the grey dashed lines. *After*: bad channels interpolated, 60 Hz notch, 0.1–100 Hz band-pass, average reference, resampled to 256 Hz. The alpha peak (~10 Hz) survives the cleaning.
 
 <p align="center">
   <b>Before</b><br>
-  <img src="Examples/PreProcessed-Datasets/BNCI2014_001/Recordings-PSDs/before/psd_recording_1_before.png" alt="PSD of a BNCI2014_001 recording before cleaning, with the bad channel C6 dashed" width="80%">
+  <img src="Examples/PreProcessed-Datasets/DS006576/Recordings-PSDs/before/psd_recording_10_before.png" alt="PSD of a ds006576 recording before cleaning, with the bad channels dashed" width="80%">
 </p>
 
 <p align="center">
   <b>After</b><br>
-  <img src="Examples/PreProcessed-Datasets/BNCI2014_001/Recordings-PSDs/after/psd_recording_1_after.png" alt="PSD of the same recording after cleaning" width="80%">
+  <img src="Examples/PreProcessed-Datasets/DS006576/Recordings-PSDs/after/psd_recording_10_after.png" alt="PSD of the same recording after cleaning" width="80%">
 </p>
 
-**2. Benchmark**: EEGPT embeddings, one dot per 4 s window inside a trial, coloured by the imagined movement. Without any fine-tuning, most `right_hand` windows gather at the top and `tongue` at the bottom (two recordings only: suggestive, not a result).
+**2. Benchmark, one dot per subject**: LaBraM embeddings, z-scored per latent dimension over all windows, then averaged per subject. Without any fine-tuning, the **WAKE** subjects fall in a cluster of their own (with 6 NREM subjects), while **REM** and **NREM** mix on the other side.
 
 <p align="center">
-  <img src="Examples/Model-Benchmarks/eegpt/umap_plots/BNCI2014_001/windows/eegpt_BNCI2014_001_windows_umap_label_event.png" alt="EEGPT UMAP of BNCI2014_001 windows, coloured by left hand / right hand / feet / tongue" width="70%">
+  <img src="Examples/Model-Benchmarks/labram/umap_plots/DS006576/avg/labram_DS006576_avg_by_subject_umap_normalized_with_z_score_label_group.png" alt="LaBraM UMAP of ds006576, one dot per subject, coloured by REM / NREM / WAKE" width="70%">
 </p>
 
-📁 **[`Examples/`](./Examples/)** holds a small sample of what both tools generate for this dataset: the inspection report, the PSDs before/after of both recordings, the per-window UMAPs of every model (by session and by event), and the `params.json` / `benchmark-info.json` files.
+**3. Benchmark, one dot per window**: REVE, one dot per 10 s window. Windows of the same recording form strands: REVE mostly recognises the recording. Wake windows still gather at the bottom.
+
+<p align="center">
+  <img src="Examples/Model-Benchmarks/reve/umap_plots/DS006576/windows/reve_DS006576_windows_umap_with_z_score_label_group.png" alt="REVE UMAP of ds006576 windows, coloured by REM / NREM / WAKE" width="70%">
+</p>
+
+How often the nearest neighbours (cosine distance on the embeddings, before UMAP) share a label, for every model:
+
+| Model | Subjects: same `group`, 5 nearest | Windows: same recording, 10 nearest | Windows: same `group`, 10 nearest from **other** recordings |
+|---|---|---|---|
+| LaBraM | **0.65** | 0.50 | 0.47 |
+| LUNA | 0.60 | 0.13 | 0.45 |
+| BrainOmni | 0.59 | 0.09 | 0.46 |
+| CBraMod | 0.59 | 0.08 | 0.43 |
+| EEGPT | 0.56 | 0.66 | 0.50 |
+| REVE | 0.55 | **0.84** | **0.53** |
+| BENDR | 0.35 | 0.02 | 0.33 |
+| BIOT | — | — | — (needs bipolar channels) |
+| *chance* | *0.33* | *0.02* | *0.33* |
+
+Every model except BENDR places subjects of the same condition closer than chance, and REVE, EEGPT and LaBraM strongly cluster the windows of each recording. Treat it as a hint, not a result: the conditions also differ in length (WAKE 86 min on average, NREM 100, REM 121), and every subject has a single recording, so subject and condition can't be fully separated.
+
+📁 **[`Examples/`](./Examples/)** holds a small sample of what both tools generate for this dataset: the PSDs of recording 10, the `group` UMAPs of every model (per window and per subject) and the `params.json` / `benchmark-info.json` files.
 
 ---
 
@@ -154,7 +177,7 @@ def my_channels(raw: mne.io.Raw) -> mne.io.Raw:
     raw.rename_channels({ch: ch.split('_')[-1] for ch in raw.ch_names})   # "EEG_Fp1" -> "Fp1"
     return raw
 
-dm = DatasetManager()                                   # one manager per dataset
+dm = DatasetManager(data_dir="./data")                  # one manager per dataset; raw downloads go to data_dir
 dm.load_eegdash_dataset("ds006576")                     # or load_moabb_dataset("BNCI2014_001"), ...
 # dm.inspect_dataset()                                  # optional: full text report of the raw data
 
@@ -200,7 +223,16 @@ dm.preprocess_and_window("DS006923", montage="keep", skip_cleaning=True, down_fr
 | `load_nmt_dataset(path, subject_limit=0)` | NMT | manual (local path) |
 | `load_generic_dataset(dataset, subject_limit=0, name="generic")` | any Braindecode `BaseConcatDataset` (`name` names the `inspect_dataset()` report) | — |
 
-- `subject_limit=N` keeps the first **N recordings** (not subjects). `0` = all. Handy for a quick test run.
+- `subject_limit=N` keeps the first **N recordings** (not subjects). `0` = all. Handy for a quick test run. For N real subjects (all their recordings), filter after loading:
+
+  ```python
+  from braindecode.datasets import BaseConcatDataset
+  subjects = sorted({rec.description["subject"] for rec in dm.dataset.datasets})[:10]
+  dm.dataset = BaseConcatDataset([rec for rec in dm.dataset.datasets if rec.description["subject"] in subjects])
+  ```
+
+  Recordings are tracked by position, so a filtered dataset needs its own `output_dir` (see [Tips](#tips)).
+- Raw files are downloaded to `DatasetManager(data_dir=...)` (default `./data`). Big datasets: point it to a disk with room, e.g. `data_dir="D:/data"`. Only the recordings you keep are downloaded, when they are processed.
 - `file_filter="acq-epochs"` keeps only files whose BIDS path contains that text (the others are never downloaded).
 - Find datasets with `get_eegdash_datasets(dataset=..., task=..., limit=50)` and `get_moabb_datasets()`.
 - `inspect_dataset()` writes a full report (channels, rates, events, per-channel stats) to a `.txt` file (slow on big datasets). `inspect_recording(raw)` prints a short summary of one recording.
@@ -331,6 +363,8 @@ A recording is dropped when it has **too many bad channels** or **any error** oc
 - **One `DatasetManager` per dataset.** It remembers the montage between calls.
 - **Don't reorder the dataset** (new version, different `file_filter`) in an existing `output_dir`: recordings are tracked by position.
 - **Slow start** on network drives: importing MNE/braindecode can take minutes, and each worker re-imports.
+- **EEGDash looks for `.dat` files** next to every BrainVision `.vhdr` (`.eeg`, `.vmrk` and `.dat`) and logs `Companion file .dat not found` when the dataset stores its data in `.eeg` (the usual case). The warning is harmless; to skip the lookup, see the top of [demo.py](demo.py).
+- **Not every file of an OpenNeuro dataset is EEG.** EEGDash only indexes the EEG recordings: ds006576 is ~700 GB on OpenNeuro (fMRI + EEG) but only ~52 GB are downloaded.
 
 ---
 
@@ -344,8 +378,8 @@ Encodes saved windows with a pre-trained foundation model, aggregates the embedd
 from models_bench import BenchLabram
 
 bench = BenchLabram(
-    "PreProcessed-Datasets/BNCI2014_001/PreProcessed-EEG",   # windows folder
-    "BNCI2014_001",                                          # name used in outputs
+    "PreProcessed-Datasets/DS006576/PreProcessed-EEG",       # windows folder
+    "DS006576",                                              # name used in outputs
     batch_size=16,                                           # lower it if the GPU runs out of memory
 )                                                            # checks the windows, then loads the model
 
@@ -354,8 +388,11 @@ bench.umap()                                       # one PNG per metadata column
 
 for group_by in ["recording", "subject"]:
     for mode in ["avg", "median", "std"]:
-        bench.use_latent_space(mode, group_by=group_by)   # reuses the cached embeddings
+        bench.use_latent_space(mode, group_by=group_by)   # reuses the cached embeddings, z-scores them, aggregates
         bench.umap()
+
+bench.use_latent_space("avg", group_by="subject", norm_embeddings=False)   # same, without the embeddings z-score
+bench.umap()
 
 BenchLabram.report()                               # -> Reports/UMAP-Report-labram.pdf
 ```
@@ -365,7 +402,8 @@ Swap `BenchLabram` for any [supported model](#-supported-models); the calls are 
 ## How it works
 
 ```
-windows on disk ─► verify ─► load model ─► adapt ─► embed ─► cache ─► aggregate ─► UMAP ─► PNG
+windows on disk ─► verify ─► load model ─► adapt ─► embed ─► cache ─► z-score embeddings ─► aggregate ─► UMAP ─► PNG
+                                                                       (avg / median / std only, optional)
 ```
 
 **1. Verify before loading.** The constructor checks channels, positions, length and units **before** downloading the model. An incompatible dataset fails fast, with a report saved in `benchmark-info.json`.
@@ -382,6 +420,14 @@ BrainOmni(2 s):|── 2 s ──|── 2 s ──|── 2 s ──|── 2 s
 Then `× V_TO_MODEL` (Volts → model units) → optional per-channel z-score → `embed()` → one vector per window.
 
 **3. Encode once.** Window embeddings are cached on disk. Every mode and `group_by` reuses them; only the first call runs the model.
+
+**4. Normalize the embeddings** (`norm_embeddings=True`, the default; `avg` / `median` / `std` only). Once the embeddings of **every window of every recording** are ready, each latent dimension is z-scored over all of them (mean 0, std 1). Without it, a few dimensions with a large scale dominate the mean and the distances UMAP sees. The cached embeddings stay raw, so turning it on or off never re-runs the model. Constant dimensions are set to 0 and reported in `warnings.txt`.
+
+```
+window embeddings [N_windows, latent_dim]  ─►  (x − mean) / std  per latent dimension  ─►  aggregate  ─►  UMAP
+```
+
+Not to be confused with `z_score`, which normalizes the **input signal** (per channel, per window) before the model.
 
 ### How aggregation works
 
@@ -464,13 +510,14 @@ Want another model? See [Adding a new model](./Docs/DEVELOPMENT.md#adding-a-new-
 
 Runs on CUDA when available, otherwise CPU.
 
-### `use_latent_space(mode="avg", limit=0, z_score=None, group_by="recording")`
+### `use_latent_space(mode="avg", limit=0, z_score=None, group_by="recording", norm_embeddings=True)`
 
 | Parameter | What it does |
 |---|---|
 | `mode` | `"windows"`, `"windows-detailed"`, `"avg"`, `"median"` or `"std"` (see [views](#the-views)) |
 | `group_by` | `"recording"` or `"subject"`. Ignored for the windows modes |
-| `z_score` | `None` = model default; `True` / `False` forces it |
+| `z_score` | Z-score of the **input windows** (per channel). `None` = model default; `True` / `False` forces it |
+| `norm_embeddings` | Z-score of the **output embeddings** (per latent dimension, over every window) before aggregating. Adds `_normalized_with_z_score` to the latent space and plot names. Ignored for the windows modes |
 | `limit` | Encode only the first N recordings (`0` = all). Good for a quick test; cached separately |
 
 ### Other methods
@@ -481,6 +528,28 @@ Runs on CUDA when available, otherwise CPU.
 | `encode_windows(limit=0)` | Raw window embeddings `[N_windows, latent_dim]` + the recording index of each |
 | `expected_channels()` | Prints the channel names the model accepts |
 | `report(out_dir=None)` | PDF for this model only |
+| `log_warning(ds_name, message, level="WARNING", details="")` | Classmethod: prints the message and appends it to `warnings.txt` (`details`, e.g. a traceback, goes only to the file) |
+
+## Warnings log
+
+Each model keeps a `Model-Benchmarks/<model>/warnings.txt` with **everything that may have gone wrong**, run after run (each run starts with a `====` line):
+
+```
+====================================================================================================
+2026-12-17T14:08:46 [DS006576] [RUN] New run (windows: ./PreProcessed-Datasets/DS006576/PreProcessed-EEG)
+2026-12-17T14:08:46 [DS006576] [WARNING] Model channels missing in the recording (2/19): ['T5', 'T6']
+2026-12-17T14:09:11 [DS006576] [PYTHON-WARNING] [umap] UserWarning: ... (file.py:123) (x40)
+2026-12-17T14:09:15 [DS006576] [ERROR] Model skipped: ValueError: ...
+    Traceback (most recent call last): ...
+```
+
+| Level | Logged when |
+|---|---|
+| `WARNING` | Channels dropped or missing, windows resampled or regrouped, data not in Volts, UMAP skipped (fewer than 3 points, no events, recording or subject with too few event windows), UMAP subprocess crashed and retried |
+| `ERROR` | `verify_windows` errors, embeddings with NaN/Inf before the UMAP (with their recordings), a model that failed (with `log_warning`, as in `demo.py`) |
+| `PYTHON-WARNING` | `warnings.warn` of any library (MNE, UMAP, seaborn, torch, …) during the constructor, `use_latent_space` and `umap`, including the UMAP subprocess. Repeated ones are counted (`x40`). `ResourceWarning` and UMAP's expected `n_jobs ... overridden` are ignored |
+
+`benchmark-info.json` keeps the latest status per dataset (for the PDF); `warnings.txt` keeps the full history.
 
 ## Reports
 
@@ -496,17 +565,18 @@ UMAPReport("Model-Benchmarks", models=["cbramod", "brainomni_base"]).build(
 ```
 
 - Cover, **overview table** (plots and status per model × dataset, skipped models, failed steps), table of contents.
-- Sections **model → dataset → view**, each dataset starting with its warnings and errors; the same hierarchy as PDF bookmarks.
+- Sections **model → dataset → view**, each dataset starting with its warnings and errors; the same hierarchy as PDF bookmarks. Views are split by `group_by`, input z-score and embeddings normalization.
 - Images are embedded as reduced JPEGs. The full 8 models × 5 datasets report is ~220 MB (mostly `windows-detailed` grids).
 
 ## Outputs
 
 ```
 Model-Benchmarks/<model>/
-├── benchmark-info.json         config, warnings, errors and status per dataset
-├── latent_space_collection/    cached embeddings (.pt)
+├── benchmark-info.json         config, warnings, errors and status per dataset (latest run)
+├── warnings.txt                every warning and error, all runs
+├── latent_space_collection/    cached embeddings (.pt); aggregated ones end in _normalized_with_z_score if normalized
 └── umap_plots/<DS>/
-    ├── avg/ median/ std/       one PNG per label, by recording and by subject
+    ├── avg/ median/ std/       one PNG per label, by recording and by subject (± _normalized_with_z_score)
     └── windows/                per-window PNGs + event UMAPs
         ├── recordings_events/  (windows-detailed)
         └── subjects_events/    (windows-detailed)
@@ -516,9 +586,11 @@ Reports/                        PDF reports
 
 ## Tips
 
+- **Check `warnings.txt`** after a run: a plot can be saved even when some channels were dropped or some windows had NaN embeddings.
+- **No GPU used?** `torch.cuda.is_available()` must be `True`; a `+cpu` torch build (see [Install](#install)) encodes a few windows per second, i.e. hours per model on a large dataset.
 - **Stale cache.** The embedding cache only knows dataset, z-score and limit. After re-preprocessing or changing a model, delete `Model-Benchmarks/<model>/latent_space_collection/<DS>/` and call `umap(overwrite=True)`.
 - **Units.** Windows must be in Volts; a warning appears if they don't look like it.
-- **Name-based models** (LaBraM, BENDR, BIOT, EEGPT) only see 10-20 names. Rename caps whose names clash (e.g. Biosemi `A1…D32`, see `ds006923_channels` in [demo.py](demo.py)). BIOT needs bipolar channels; with unipolar data it fails verification.
+- **Name-based models** (LaBraM, BENDR, BIOT, EEGPT) only see 10-20 names. Rename caps whose names clash (e.g. Biosemi `A1…D32`, where Biosemi `C3` is frontal): in a `channels_treatment`, set the `biosemi128` montage, give the 10-20 name to the channels that have one, prefix the others (e.g. `BS-A2`) and preprocess with `montage="keep"`. BIOT needs bipolar channels; with unipolar data it fails verification.
 - **BENDR with few channels** sees mostly zeros.
 - **Few dots = noisy UMAP.** With ~10 subjects, aggregated plots mostly reflect noise.
 - **Event labels** come from the annotation at the window **centre**. Long windows (LaBraM's 15 s) can span several events.
@@ -527,33 +599,25 @@ Reports/                        PDF reports
 
 # 🎬 `demo.py`
 
-Chains both tools over the datasets used in this project. Edit the settings at the top, then `python demo.py`.
+A short, end-to-end run of both tools on one dataset: **ds006576** (REM / NREM nap and quiet wake, see the [example](#-example-sleep-and-wakefulness-ds006576)). Run it from the repository root: `python demo.py`.
+
+1. **Load** ds006576 from EEGDash; raw files go to `DATA_DIR`.
+2. **Channels**: `fix_channels` renames `EEG_Fp1` → `Fp1` so the names match the `colin27_1020` montage.
+3. **Preprocess**: 0.1–100 Hz band-pass, 60 Hz notch (US recordings), bad-channel tolerance 0.2, 256 Hz, 2 s windows, 2 recordings in parallel.
+4. **Benchmark**: for every model in `MODELS`, `use_latent_space("avg", group_by="subject", norm_embeddings=True)` and `umap()`. Swap the call for `use_latent_space("windows")` to get one dot per window (both are already in the file, one commented out).
 
 | Setting | Controls |
 |---|---|
-| `RUN_PREPROCESSING`, `RUN_BENCHMARK`, `RUN_REPORT` | Which steps run (preprocess → benchmark → PDF) |
-| `OVERWRITE` | Redo recordings and plots that already exist |
-| `DATASETS` | `name`, `source` (`"moabb"`/`"eegdash"`), `montage`, `channels`, `preprocessed`, `file_filter`, `enabled` |
-| `WINDOWING` | Shared by all datasets: 256 Hz, 512-sample (2 s) windows, average reference, units, `n_jobs` |
-| `CLEANING` | Only for `preprocessed=False`: 0.1–75 Hz, 50/60 Hz notch, RANSAC, ICA, tolerance 0.2. `preprocessed=True` uses `skip_cleaning=True` |
-| `WINDOWS_MODE` | `"windows"` or `"windows-detailed"` |
-| `models()` | The `Bench*` classes to compare (delete a line to skip one) |
-| `REPORT_PATH` | Output PDF (`Reports/UMAP-Full-Report.pdf`) |
+| `DATASET`, `OUTPUT_DIR` | EEGDash id and output folder (`DS006576`) |
+| `DATA_DIR` | Where the raw files are downloaded (`D:/data`: ~52 GB) |
+| `MODELS` | The `Bench*` classes to compare (delete one to skip it) |
+| `SUBJECT_LIMIT` | Used by the commented-out subject filter, for a quick test run |
 
-The benchmark step draws, for every model: `WINDOWS_MODE`, then `avg` / `median` / `std` × `recording` / `subject`. A model or view that fails is logged in `benchmark-info.json` and skipped; the loop continues.
-
-<details>
-<summary><b>Datasets configured in <code>demo.py</code></b></summary>
-
-| Dataset | Source | Montage | Content |
-|---|---|---|---|
-| `BNCI2014_001` | MOABB | `colin27_1020` | Motor imagery (left hand, right hand, feet, tongue) |
-| `ds006576` | EEGDash | `colin27_1020` | REM sleep and memory (channels `EEG_Fp1` → `Fp1`) |
-| `ds007537` | EEGDash | `colin27_1020` | EEG + eye-tracking during smartphone use |
-| `ds007609` | EEGDash | `EGI_256` | Resting state and trait anxiety |
-| `ds006923` | EEGDash (pre-cleaned) | `keep` | Resting state, juvenile offenders: 4 × 50 s eyes closed/open |
-
-</details>
+- **Resumable**: recordings, embeddings and plots already on disk are skipped (`overwrite=False`).
+- **Failures don't stop the loop**: a model that fails (BIOT, which needs bipolar channels) is logged with its traceback in `Model-Benchmarks/<model>/warnings.txt` and the next model runs.
+- **BrainVision `.dat` lookup** is turned off at the top of the file (ds006576 stores its data in `.eeg`), so EEGDash doesn't search for files that don't exist.
+- **PDF**: the demo doesn't build it; afterwards run `python -c "from models_bench import full_report; full_report()"`.
+- **Long runs over SSH**: keep a log (`python demo.py 2>&1 | tee demo.log`); a dropped connection can take the terminal (and tmux on Windows) with it.
 
 ---
 

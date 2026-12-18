@@ -1,5 +1,5 @@
 {
-    "BNCI2014_001": {
+    "DS006576": {
         "config": {
             "model_name": "bendr",
             "sfreq": 256,
@@ -31,15 +31,17 @@
             ],
             "batch_size": 16,
             "device": "cpu",
-            "windows_path": "./PreProcessed-Datasets/BNCI2014_001/PreProcessed-EEG"
+            "windows_path": "./PreProcessed-Datasets/DS006576/PreProcessed-EEG"
         },
         "warnings": [
-            "Channels not supported by the model (dropped): ['FC3', 'FC1', 'FCz', 'FC2', 'FC4', 'C5', 'C1', 'C2', 'C6', 'CP3', 'CP1', 'CPz', 'CP2', 'CP4', 'P1', 'P2', 'POz']",
-            "Model channels missing in the recording (14/19): ['FP1', 'FP2', 'F7', 'F3', 'F4', 'F8', 'T7', 'T8', 'T5', 'P3', 'P4', 'T6', 'O1', 'O2']",
+            "Channels not supported by the model (dropped): ['AF7', 'AF3', 'F1', 'F5', 'FT7', 'FC5', 'FC3', 'FC1', 'C1', 'C5', 'TP7', 'CP5', 'CP3', 'CP1', 'CPz', 'P1', 'P5', 'P7', 'P9', 'PO7', 'PO3', 'POz', 'Oz', 'Iz', 'Fpz', 'AF8', 'AF4', 'AFz', 'F2', 'F6', 'FT8', 'FC6', 'FC4', 'FC2', 'FCz', 'C2', 'C6', 'TP8', 'CP6', 'CP4', 'CP2', 'P2', 'P6', 'P8', 'P10', 'PO8', 'PO4']",
+            "Model channels missing in the recording (2/19): ['T5', 'T6']",
+            "Channels not supported by the model (dropped): ['AF7', 'AF3', 'F1', 'F5', 'FT7', 'FC5', 'FC3', 'FC1', 'C1', 'C5', 'TP7', 'CP5', 'CP3', 'CP1', 'P1', 'P5', 'P7', 'P9', 'PO7', 'PO3', 'Iz', 'Oz', 'POz', 'CPz', 'Fpz', 'AF8', 'AF4', 'AFz', 'F2', 'F6', 'FT8', 'FC6', 'FC4', 'FC2', 'FCz', 'C2', 'C6', 'TP8', 'CP6', 'CP4', 'CP2', 'P2', 'P6', 'P8', 'P10', 'PO8', 'PO4']",
+            "Model channels missing in the recording (2/19): ['T5', 'T6']",
             "Windows of 512 samples will be regrouped into windows of 1024 samples (the incomplete last window of each recording is dropped)"
         ],
         "errors": [],
         "status": "ok",
-        "updated": "2026-12-10T21:09:19"
+        "updated": "2026-12-17T21:00:16"
     }
 }

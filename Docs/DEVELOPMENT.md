@@ -18,6 +18,7 @@ Internals of `preprocessing.py` and `models_bench.py`: how they are built, why, 
   - [`verify_windows` checks](#verify_windows-checks)
   - [Channel matching](#channel-matching)
   - [`benchmark-info.json`](#benchmark-infojson)
+  - [Warnings log](#warnings-log)
   - [Cache and file names](#cache-and-file-names)
   - [UMAP subprocess](#umap-subprocess)
   - [Report internals](#report-internals)
@@ -32,8 +33,10 @@ Internals of `preprocessing.py` and `models_bench.py`: how they are built, why, 
 - **torch** from PyPI brings CUDA 13 on Linux and is CPU-only on Windows/macOS. Other builds (CPU, CUDA 12.6) come from the PyTorch index and must be installed **before** `requirements.txt` (see the README). `torchaudio` is only needed by braindecode; 2.11 is its last release.
 - **BrainOmni** is not on PyPI. Its source is vendored in [`Models/BrainOmni/`](../Models/BrainOmni/) and `models_bench.py` adds that folder to `sys.path`. Upstream pins CUDA 12.4 / torch 2.5.1; this project runs it on `requirements.txt`. Upstream's `model_utils/vq.py` imports `deepspeed.comm`; it was switched to `torch.distributed` (same API, only used for multi-GPU training) so inference doesn't need deepspeed. The vendored `trainer.py` files still import deepspeed: `pip install deepspeed` only if you train BrainOmni.
 - All other weights come from Hugging Face via Braindecode (HF cache). BrainOmni weights and the REVE position bank go to `Model-Benchmarks/<model>/ckpt_collection/`.
-- `DatasetManager()` creates `./data` (downloads/cache: EEGDash `cache_dir`, MOABB download dir) and `./PreProcessed-Datasets` relative to the **current working directory**.
-- **Slow imports:** with `.venv` on a network drive, importing torch/MNE/braindecode/eegdash/moabb takes minutes. `demo.py` imports each library only in the step that needs it (preprocessing never loads torch), but each preprocessing worker re-imports its libraries, and montage detection reads the first recording before workers start.
+- `DatasetManager(data_dir="./data")` creates `data_dir` (downloads/cache: EEGDash `cache_dir`, MOABB download dir) and `./PreProcessed-Datasets`, relative to the **current working directory**. `demo.py` uses `data_dir="D:/data"` (ds006576 is ~52 GB).
+- **Slow imports:** with `.venv` on a network drive, importing torch/MNE/braindecode/eegdash/moabb takes minutes. `demo.py` imports both tools at the top (torch included); each preprocessing worker also re-imports its libraries, and montage detection reads the first recording before workers start.
+- **EEGDash companion files:** for a BrainVision `.vhdr`, EEGDash tries to download `.eeg`, `.vmrk` **and** `.dat` (`_COMPANION_FILES` in `eegdash/dataset/bids_dataset.py`) and logs a warning when one doesn't exist. `demo.py` mutates that dict in place (`_COMPANION_FILES[".vhdr"] = [".eeg", ".vmrk"]`); `base.py` imports the same object, so the change applies everywhere.
+- **Long runs on Windows over SSH:** Git Bash's tmux is an MSYS port; on 2026-12-17 its server died a few minutes after the SSH connection timed out (other timeouts didn't kill it). Keep a log file (`tee`) for unattended runs.
 
 ---
 
@@ -208,7 +211,7 @@ BenchModel(windows_path, ds_name)
  │                                                     errors ─► ValueError, before loading the model
  └─ load_model() ─► .to(device) ─► .eval()
 
-use_latent_space(mode, limit=0, z_score=None, group_by="recording")
+use_latent_space(mode, limit=0, z_score=None, group_by="recording", norm_embeddings=True)
  │
  ├─ encode_windows(limit)          cached in latent_space_collection/<DS>/ (runs the model only once)
  │   └─ for each recording:
@@ -221,10 +224,13 @@ use_latent_space(mode, limit=0, z_score=None, group_by="recording")
  │        embed(batch) in batches of batch_size        model specific ─► [batch, latent_dim]
  │   returns (window embeddings, recording index of each window)
  │
- └─ mode == "windows" / "windows-detailed" ─► one point per window
-    otherwise         ─► avg / median / std over the windows of each group ─► one point per group
+ ├─ mode == "windows" / "windows-detailed" ─► one point per window (no normalization)
+ ├─ norm_embeddings (aggregated modes only): z-score each latent dimension over ALL windows of all recordings
+ │     (x − mean) / std, std == 0 ─► dimension set to 0 + warning; the cached embeddings stay raw
+ └─ avg / median / std over the windows of each group ─► one point per group ─► saved to latent_space_collection
 
 umap(overwrite=False)
+ ├─ < 3 points ─► warning, no UMAP;  NaN/Inf embeddings ─► ERROR in warnings.txt (UMAP still runs)
  ├─ labels = description of each point's recording; all-N/A columns skipped
  │     group_by="subject": only columns constant inside each subject
  ├─ existing plots skipped; no UMAP fit if all exist
@@ -237,7 +243,9 @@ umap(overwrite=False)
 - `use_latent_space` sets `final_features` `[N_points, latent_dim]` and `subject_ids`. Despite the name, `subject_ids` holds a **recording index** per point (the window's recording, or a representative recording of the group, whose metadata labels the point).
 - Window times for events are rebuilt from the first window's start and the model window duration, so they stay correct after regrouping.
 - Resampling uses `scipy.signal.resample_poly` (polyphase FIR with anti-aliasing).
-- z-score: per channel per window, `eps = 1e-12` (safe for Volts).
+- Input z-score (`z_score`): per channel per window, `eps = 1e-12` (safe for Volts).
+- Embeddings z-score (`norm_embeddings`): per latent dimension, statistics over every window of the dataset (`std` with `unbiased=False`). Statistics are per dataset and per call, so the normalized spaces of two datasets are not on the same scale.
+- `@logs_python_warnings` wraps `__init__`, `use_latent_space` and `umap` (see [Warnings log](#warnings-log)).
 
 ### Model input attributes
 
@@ -273,7 +281,7 @@ Regrouping, for a recording with 3 windows × 50 samples:
 | Mixed rates / window sizes across recordings | warning |
 | First window median \|x\| > 1e-3 | warning (not Volts?) |
 
-Prints a report, resets the dataset's `benchmark-info.json` entry, raises `ValueError` on any error.
+Logs every warning/error with `log_warning` (terminal + `warnings.txt`), resets the dataset's `benchmark-info.json` entry, raises `ValueError` on any error.
 
 ### Channel matching
 
@@ -281,7 +289,7 @@ Prints a report, resets the dataset's `benchmark-info.json` entry, raises `Value
 |---|---|
 | `model_channels()` (classmethod) | Accepted names in model order. Overridden by LaBraM, BENDR, BIOT, EEGPT |
 | `expected_channels()` (classmethod) | Prints and returns `model_channels()` |
-| `match_model_channels(ch_names)` | `{recording idx: model idx}` (case-insensitive). Logs dropped/missing channels once per channel set for `benchmark-info.json` |
+| `match_model_channels(ch_names)` | `{recording idx: model idx}` (case-insensitive). Logs dropped/missing channels once per channel set (`warnings.txt` and `benchmark-info.json`) |
 
 Model-specific embedding details:
 
@@ -312,34 +320,48 @@ Model-specific embedding details:
 
 `verify_windows` resets the entry with `benchmark_config()` (requirements, channels, batch size, device, windows path). Later calls append; `status` becomes `"error"` on the first error.
 
+### Warnings log
+
+`warnings.txt` (one per model, append-only) is the full history; `benchmark-info.json` is only the latest state, read by the report.
+
+| Piece | Behaviour |
+|---|---|
+| `log_warning(ds_name, message, level, details)` (classmethod) | Prints `[model] [level] message` and appends `<ISO time> [DS] [level] message` (+ `details` indented, e.g. a traceback) to `BASE_DIR/MODEL_NAME/warnings.txt`. `level="RUN"` writes a `====` separator first (the constructor logs one per run) |
+| `@logs_python_warnings` | Decorator on `__init__`, `use_latent_space`, `umap`: `warnings.catch_warnings(record=True)` + `simplefilter("always")`, `ResourceWarning` ignored. Logged in `finally`, so warnings raised before an exception are kept. One line per distinct (category, message, file, line), with a count |
+| `fit_umap_with_warnings` | The UMAP child process records its own warnings (they never reach the parent) and returns `(embedding, messages)`; the parent logs them. UMAP's `n_jobs value 1 overridden` (caused by `random_state`) is filtered |
+| `demo.py` | Wraps each model in `try/except` and logs the failure with `level="ERROR"` and `traceback.format_exc()` |
+
+Things that used to be silent and are now logged: skipped event UMAPs of recordings/subjects with fewer than 3 event windows, NaN/Inf embeddings, UMAP subprocess retries.
+
 ### Cache and file names
 
 ```
 latent_space_collection/<DS>/
 ├── <MODEL>_<DS>_latent_space_windows[_with_z_score][_limit_N].pt               ← window embeddings (the cache)
 ├── <MODEL>_<DS>_latent_space_windows[_with_z_score][_limit_N]_subject_ids.pt   ← recording index per window
-└── <MODEL>_<DS>_latent_space_{avg,median,std}_by_{recording,subject}[...].pt   ← aggregated (output, not cache)
-
+└── <MODEL>_<DS>_latent_space_{avg,median,std}_by_{recording,subject}[_with_z_score][_normalized_with_z_score][_limit_N].pt
+                                                                                ← aggregated (output, not cache)
 umap_plots/<DS>/
-├── {avg,median,std}/<MODEL>_<DS>_<mode>_by_<group>_umap[_with_z_score]_label_<column>.png
+├── {avg,median,std}/<MODEL>_<DS>_<mode>_by_<group>_umap[_with_z_score][_normalized_with_z_score]_label_<column>.png
 └── windows/
     ├── <MODEL>_<DS>_windows_umap[_with_z_score]_label_{<column>,event}.png
     ├── recordings_events/..._recording_<idx>_label_event.png
     └── subjects_events/..._subject_<id>_label_event.png
 ```
 
-- The model runs once per dataset / z-score / limit. Aggregation is recomputed on every call.
+- The model runs once per dataset / z-score / limit. Normalization and aggregation are recomputed on every call.
+- `_with_z_score` = input z-score; `_normalized_with_z_score` = embeddings z-score (`__suffix(mode)` adds it only for aggregated modes, so the window cache name never changes).
 - Files without `_by_<group>` are from before `group_by` existed (per recording).
 - The cache isn't checked against preprocessing, `SFREQ`, `WINDOW_SIZE`, `V_TO_MODEL`, `embed`, weights, or the number of recordings.
 
 ### UMAP subprocess
 
-`umap.UMAP(min_dist=0.1, metric="cosine", random_state=42, init="random")`, `n_neighbors = min(15, N-1)` for windows, `min(5, N-1)` for groups; skipped below 3 points. Fitted in a **spawned process** because numba can segfault while compiling on some machines; a crash is retried up to 5 times (deterministic thanks to `random_state`).
+`umap.UMAP(min_dist=0.1, metric="cosine", random_state=42, init="random")`, `n_neighbors = min(15, N-1)` for windows, `min(5, N-1)` for groups; skipped below 3 points. Fitted in a **spawned process** (`fit_umap_with_warnings`) because numba can segfault while compiling on some machines; a crash is retried up to 5 times (deterministic thanks to `random_state`) and each retry is logged. The spawned process imports `models_bench.py` **from disk**: editing the file while a run is going changes the code the child runs. `fit_umap` (embedding only) is kept so a run started with the older code keeps working.
 
 ### Report internals
 
 - `UMAPReport(base_dir, models).build(out_path, title)`; `full_report()` and `BenchModel.report()` are shortcuts.
-- View folders (`avg`, `median`, `std`, `windows`, `windows/subjects_events`, `windows/recordings_events`) are split further by `group_by` and z-score parsed from file names.
+- View folders (`avg`, `median`, `std`, `windows`, `windows/subjects_events`, `windows/recordings_events`) are split further by `group_by`, input z-score and embeddings normalization, parsed from file names (`UMAPReport.PLOT_NAME`; section key `(folder, group_by, z_score, norm)`).
 - Each dataset section shows the first 10 warnings/errors. Overview notes skipped models, failed steps and plots with no info entry.
 - 300 dpi PNGs become JPEGs 1500 px wide (1000 px for event grids, two per row), shrunk in a thread pool. `reportlab` is imported lazily.
 
@@ -384,7 +406,7 @@ class BenchMyModel(BenchModel):
         ...
 ```
 
-Verification, logging, resampling, regrouping, units, z-score, batching, caching, aggregation, UMAP and report are inherited. Add the class to `models()` in [demo.py](demo.py).
+Verification, logging, resampling, regrouping, units, z-score, batching, caching, aggregation, UMAP and report are inherited. Add the class to `MODELS` in [demo.py](../demo.py).
 
 ### Benchmark limitations
 
@@ -404,3 +426,6 @@ Verification, logging, resampling, regrouping, units, z-score, batching, caching
 | 12 | `umap(overwrite=False)` only checks the PNG exists | `umap` |
 | 13 | Name-matched models (LaBraM, BENDR, BIOT, EEGPT) misread caps whose names clash with 10-20 (Biosemi); no project dataset has bipolar channels for BIOT | `match_model_channels` |
 | 14 | BENDR fills missing 10-20 channels with zeros | `BenchBENDR.embed` |
+| 15 | Embeddings normalization weighs every window equally: long recordings dominate the mean/std, as in aggregation | `use_latent_space` |
+| 16 | The aggregated latent-space `.pt` holds only the features: which subject/recording each row is must be rebuilt (sorted subject ids, or recording order) | `use_latent_space` |
+| 17 | `warnings.txt` is never truncated | `log_warning` |

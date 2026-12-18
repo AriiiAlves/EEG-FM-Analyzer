@@ -7,3 +7,4 @@ __pycache__/
 /Model-Benchmarks/
 /PreProcessed-Datasets/
 /data/
+.env

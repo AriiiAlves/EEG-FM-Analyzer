@@ -1,5 +1,5 @@
 {
-    "BNCI2014_001": {
+    "DS006576": {
         "config": {
             "model_name": "cbramod",
             "sfreq": 200,
@@ -11,13 +11,13 @@
             "model_channels": null,
             "batch_size": 16,
             "device": "cpu",
-            "windows_path": "./PreProcessed-Datasets/BNCI2014_001/PreProcessed-EEG"
+            "windows_path": "./PreProcessed-Datasets/DS006576/PreProcessed-EEG"
         },
         "warnings": [
             "Windows at 256.0 Hz will be resampled to 200 Hz"
         ],
         "errors": [],
         "status": "ok",
-        "updated": "2026-12-10T21:09:23"
+        "updated": "2026-12-17T21:00:26"
     }
 }

@@ -3,6 +3,8 @@ import re
 import json
 import torch
 import sys
+import functools
+import warnings as py_warnings
 import tempfile
 import multiprocessing
 from types import SimpleNamespace
@@ -26,10 +28,46 @@ from Models.BrainOmni.brainomni.model import BrainOmni
 
 def fit_umap(features, n_neighbors):
     """
-    2D UMAP of features [N_points, latent_dim]. Runs in the child process of BenchModel.umap().
+    2D UMAP of features [N_points, latent_dim] (without the warnings: see fit_umap_with_warnings).
+    """
+    return fit_umap_with_warnings(features, n_neighbors)[0]
+
+def fit_umap_with_warnings(features, n_neighbors):
+    """
+    2D UMAP of features [N_points, latent_dim] and its Python warnings. Runs in the child process of BenchModel.umap().
     """
     import umap # Only the child process loads numba
-    return umap.UMAP(n_neighbors=n_neighbors, min_dist=0.1, metric='cosine', random_state=42, init="random").fit_transform(features)
+    with py_warnings.catch_warnings(record=True) as caught:
+        py_warnings.simplefilter("always")
+        py_warnings.filterwarnings("ignore", message="n_jobs value .* overridden") # Expected: random_state=42 forces 1 job
+        embedding = umap.UMAP(n_neighbors=n_neighbors, min_dist=0.1, metric='cosine', random_state=42, init="random").fit_transform(features)
+    return embedding, format_python_warnings(caught) # The parent logs them (warnings of a child process never reach it)
+
+def format_python_warnings(caught):
+    """
+    One message per distinct Python warning (warnings.warn of MNE, UMAP, sklearn, seaborn, torch...), with how many times it occurred.
+    """
+    counts = {}
+    for w in caught:
+        message = f"{w.category.__name__}: {w.message} ({Path(w.filename).name}:{w.lineno})"
+        counts[message] = counts.get(message, 0) + 1
+    return [message + (f" (x{n})" if n > 1 else "") for message, n in counts.items()]
+
+def logs_python_warnings(method):
+    """
+    Decorator of the BenchModel steps: the Python warnings raised inside the step go to warnings.txt.
+    """
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with py_warnings.catch_warnings(record=True) as caught:
+            py_warnings.simplefilter("always")
+            py_warnings.simplefilter("ignore", ResourceWarning) # Unclosed files of braindecode/MNE: hidden by Python by default, harmless
+            try:
+                return method(self, *args, **kwargs)
+            finally:
+                for message in format_python_warnings(caught):
+                    self.log_warning(getattr(self, "DS_NAME", "?"), f"[{method.__name__}] {message}", level="PYTHON-WARNING")
+    return wrapper
 
 class BenchModel():
     """
@@ -50,9 +88,11 @@ class BenchModel():
     REQUIRES_POSITIONS = False # Model needs valid 3D electrode positions (montage)
     V_TO_MODEL = 1.0    # Multiplier from Volts to the model units (e.g. 1e4 -> units of 100 µV)
     Z_SCORE = False     # Default per channel z-score of the windows (use_latent_space z_score overrides it)
+    @logs_python_warnings
     def __init__(self, windows_path, ds_name, batch_size=16):
         # Dataset name
         self.DS_NAME = ds_name.strip().replace(" ","")
+        self.log_warning(self.DS_NAME, f"New run (windows: {windows_path})", level="RUN")
         # Directories
         model_dir = f"{self.BASE_DIR}/{self.MODEL_NAME}"
         self.LATENT_SPACE_DIR = f"{model_dir}/latent_space_collection/{self.DS_NAME}"
@@ -78,6 +118,7 @@ class BenchModel():
         self.final_features = None
         self.subject_ids = None # Recording (dataset) index of each point
         self.z_score = self.Z_SCORE
+        self.norm_embeddings = False # Z-score of the window embeddings before aggregating (set by use_latent_space)
         # Set pre-trained model
         self.model = self.load_model()
         self.model.to(self.device)
@@ -132,11 +173,28 @@ class BenchModel():
             missing = [ch for i, ch in enumerate(self.model_channels()) if i not in matches.values()]
             if dropped:
                 self.channel_warnings.append(f"Channels not supported by the model (dropped): {dropped}")
-                print(f"[{self.MODEL_NAME}] {self.channel_warnings[-1]}")
+                self.log_warning(self.DS_NAME, self.channel_warnings[-1])
             if missing:
                 self.channel_warnings.append(f"Model channels missing in the recording ({len(missing)}/{len(model_index)}): {missing}")
-                print(f"[{self.MODEL_NAME}] [WARNING] {self.channel_warnings[-1]}")
+                self.log_warning(self.DS_NAME, self.channel_warnings[-1])
         return matches
+
+    # -------------------------------- WARNINGS LOG --------------------------------
+    @classmethod
+    def log_warning(cls, ds_name, message, level="WARNING", details=""):
+        """
+        Prints the message and appends it to BASE_DIR/MODEL_NAME/warnings.txt (every warning/error of every run, with time and dataset).
+        details: extra text written only in the file (e.g. a traceback). Classmethod: works even if the model could not be created.
+        """
+        print(f"[{cls.MODEL_NAME}] [{level}] {message}")
+        path = Path(cls.BASE_DIR) / cls.MODEL_NAME / "warnings.txt"
+        os.makedirs(path.parent, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            if level == "RUN":
+                f.write("\n" + "=" * 100 + "\n")
+            f.write(f"{datetime.now().isoformat(timespec='seconds')} [{ds_name}] [{level}] {message}\n")
+            if details:
+                f.write("".join(f"    {line}\n" for line in details.rstrip().splitlines()))
 
     # -------------------------------- BENCHMARK INFO --------------------------------
     @classmethod
@@ -291,9 +349,9 @@ class BenchModel():
             print(f"Usable channels: {min(n_chans_used)}-{max(n_chans_used)}")
         print(f"Model specs: SFREQ={self.SFREQ}, WINDOW_SIZE={self.WINDOW_SIZE}, MIN_CHANNELS={self.MIN_CHANNELS}, REQUIRES_POSITIONS={self.REQUIRES_POSITIONS}")
         for warning in warnings:
-            print(f"[WARNING] {warning}")
+            self.log_warning(self.DS_NAME, warning)
         for error in errors:
-            print(f"[ERROR] {error}")
+            self.log_warning(self.DS_NAME, error, level="ERROR")
         print("=" * 50)
 
         self.update_benchmark_info(self.DS_NAME, config=self.benchmark_config(), warnings=self.channel_warnings + warnings, errors=errors, reset=True)
@@ -356,16 +414,18 @@ class BenchModel():
         print(title)
         print("=" * 90)
 
-    def __suffix(self):
+    def __suffix(self, mode=None):
         """
-        File name suffix of the current settings.
+        File name suffix of the current settings (the embeddings normalization only applies to the aggregated modes).
         """
-        return "_with_z_score" if self.z_score else ""
+        mode = mode or self.mode
+        norm_suffix = "_normalized_with_z_score" if self.norm_embeddings and mode != "windows" else ""
+        return ("_with_z_score" if self.z_score else "") + norm_suffix
 
     def __latent_space_file(self, mode, limit):
         limit_suffix = f"_limit_{limit}" if limit != 0 else ""
         group_suffix = f"_by_{self.group_by}" if mode != "windows" else ""
-        return Path(f"{self.LATENT_SPACE_DIR}/{self.MODEL_NAME}_{self.DS_NAME}_latent_space_{mode}{group_suffix}{self.__suffix()}{limit_suffix}.pt")
+        return Path(f"{self.LATENT_SPACE_DIR}/{self.MODEL_NAME}_{self.DS_NAME}_latent_space_{mode}{group_suffix}{self.__suffix(mode)}{limit_suffix}.pt")
 
     def encode_windows(self, limit=0):
         """
@@ -428,12 +488,15 @@ class BenchModel():
         print(f"[{self.MODEL_NAME}] Saved window embeddings to {file_path} (subject ids to {subject_ids_path})")
         return final_features, subject_ids
 
-    def use_latent_space(self, mode="avg", limit=0, z_score=None, group_by="recording"):
+    @logs_python_warnings
+    def use_latent_space(self, mode="avg", limit=0, z_score=None, group_by="recording", norm_embeddings=True):
         """
         mode: "avg" | "median" | "std" (one vector by group), "windows" (one vector by window, plots by label and event)
               or "windows-detailed" ("windows" + the events UMAPs by recording and by subject, in recordings_events/ and subjects_events/).
         z_score: None uses the model default (Z_SCORE). True/False forces it.
         group_by: "recording" (one point by subject/session/run) or "subject" (every recording of a subject together). Ignored for "windows".
+        norm_embeddings: z-score of each latent dimension over the window embeddings of every recording, before aggregating them
+              (the aggregated latent space and its plots get "_normalized_with_z_score"). Ignored for "windows".
         """
         aggregations = {
             "avg": lambda t: t.mean(dim=0),
@@ -449,14 +512,27 @@ class BenchModel():
         self.mode = mode
         self.group_by = group_by
         self.z_score = self.Z_SCORE if z_score is None else z_score
+        self.norm_embeddings = norm_embeddings and mode != "windows"
 
         print("=" * 50)
-        print(f"[{self.MODEL_NAME}] Latent space: mode={mode}, group_by={group_by}, z-score={'on' if self.z_score else 'off'}, limit={limit or 'all recordings'}")
+        print(f"[{self.MODEL_NAME}] Latent space: mode={mode}, group_by={group_by}, z-score={'on' if self.z_score else 'off'}, "
+              f"embeddings z-score={'on' if self.norm_embeddings else 'off'}, limit={limit or 'all recordings'}")
         self.final_features, self.subject_ids = self.encode_windows(limit)
 
         if mode == "windows":
             print(f"[{self.MODEL_NAME}] Keeping one point per window (no aggregation) | shape={tuple(self.final_features.shape)}")
             return
+
+        # Z-score of each latent dimension, over the windows of every recording (the cached window embeddings stay raw)
+        if self.norm_embeddings:
+            mean = self.final_features.mean(dim=0, keepdim=True)
+            std = self.final_features.std(dim=0, unbiased=False, keepdim=True)
+            constant = int((std == 0).sum())
+            if constant:
+                self.log_warning(self.DS_NAME, f"Embeddings z-score: {constant}/{std.shape[1]} latent dimensions are constant (kept at 0)")
+            self.final_features = (self.final_features - mean) / torch.where(std > 0, std, torch.ones_like(std))
+            print(f"[{self.MODEL_NAME}] Z-scored the window embeddings (each latent dimension over {len(self.final_features)} windows) | "
+                  f"mean={self.final_features.mean():.3g}, std={self.final_features.std():.3g}")
 
         # Group of each window: its recording, or the subject of its recording
         recording_ids = self.subject_ids.numpy()
@@ -480,6 +556,7 @@ class BenchModel():
         print(f"[{self.MODEL_NAME}] Saved aggregated latent space to {self.__latent_space_file(mode, limit)}")
 
     # -------------------------------- UMAP --------------------------------
+    @logs_python_warnings
     def umap(self, overwrite=False):
         """
         overwrite: False skips the plots that already exist (and the UMAP fit, if all of its plots exist). True regenerates them.
@@ -488,8 +565,12 @@ class BenchModel():
         final_features = self.final_features.cpu().numpy()
         print(f"[{self.MODEL_NAME}] UMAP input ({self.mode}) | shape={final_features.shape} ([N_points, latent_dim])")
         if len(final_features) < 3: # UMAP needs n_neighbors >= 2
-            print(f"[{self.MODEL_NAME}] Only {len(final_features)} points: skipping the UMAP")
+            self.log_warning(self.DS_NAME, f"UMAP ({self.mode}): only {len(final_features)} points, UMAP skipped")
             return
+        bad_points = ~np.isfinite(final_features).all(axis=1)
+        if bad_points.any():
+            bad_recordings = sorted(set(self.subject_ids.numpy()[bad_points].tolist()))
+            self.log_warning(self.DS_NAME, f"UMAP ({self.mode}): {bad_points.sum()}/{len(final_features)} embeddings with NaN/Inf (recordings {bad_recordings})", level="ERROR")
 
         # Metadata of the recording of each point (one row by group or by window), ignoring all "N/A" columns
         description = self.loaded_windows.description.fillna("N/A")
@@ -543,11 +624,13 @@ class BenchModel():
         for attempt in range(1, 6):
             try:
                 with ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn")) as pool:
-                    embedding = pool.submit(fit_umap, features, n_neighbors).result()
+                    embedding, umap_warnings = pool.submit(fit_umap_with_warnings, features, n_neighbors).result()
                 break
             except BrokenProcessPool:
                 if attempt == 5: raise
-                print(f"[{self.MODEL_NAME}] UMAP process crashed, retrying ({attempt}/5)...")
+                self.log_warning(self.DS_NAME, f"UMAP process crashed, retrying ({attempt}/5)")
+        for message in umap_warnings:
+            self.log_warning(self.DS_NAME, f"[fit_umap] {message}", level="PYTHON-WARNING")
         print(f"[{self.MODEL_NAME}] UMAP embedding | shape={embedding.shape}")
         return embedding
 
@@ -572,7 +655,7 @@ class BenchModel():
         else:
             sns.scatterplot(x=embedding[:, 0], y=embedding[:, 1], hue=point_labels, hue_order=hue_order, palette='viridis', s=size, alpha=alpha, linewidth=0, ax=ax)
 
-        ax.set_title(f"UMAP - {title or label_type.capitalize()} {"(Z-Score)" if self.z_score else "(Pure Raw)"} ({self.MODEL_NAME.replace("_", " ").capitalize()})", fontsize=14)
+        ax.set_title(f"UMAP - {title or label_type.capitalize()} {"(Z-Score)" if self.z_score else "(Pure Raw)"}{" (Normalized Embeddings)" if self.norm_embeddings else ""} ({self.MODEL_NAME.replace("_", " ").capitalize()})", fontsize=14)
         ax.set_xlabel("UMAP Dimension 1")
         ax.set_ylabel("UMAP Dimension 2")
         ax.grid(True, linestyle="--", alpha=0.5)
@@ -619,7 +702,7 @@ class BenchModel():
         events = self.__window_events()
         keep = events != "misc"
         if not keep.any():
-            print(f"[{self.MODEL_NAME}] No window inside an event: skipping the events UMAPs")
+            self.log_warning(self.DS_NAME, "No window inside an event: events UMAPs skipped")
             return
         hue_order = sorted(set(events[keep])) # Same color for each event in every plot
 
@@ -637,6 +720,7 @@ class BenchModel():
         for dataset_idx in np.unique(subject_ids[keep]):
             recording = keep & (subject_ids == dataset_idx)
             if recording.sum() < 3: # UMAP needs n_neighbors >= 2
+                self.log_warning(self.DS_NAME, f"Recording {dataset_idx}: only {recording.sum()} windows inside events, events UMAP skipped")
                 continue
             plot_path = f"{recordings_dir}/{self.__plot_name()}_recording_{dataset_idx}_label_event.png"
             if self.__skip(plot_path, overwrite):
@@ -655,6 +739,7 @@ class BenchModel():
         for subject in np.unique(window_subjects[keep]):
             windows = keep & (window_subjects == subject)
             if windows.sum() < 3: # UMAP needs n_neighbors >= 2
+                self.log_warning(self.DS_NAME, f"Subject {subject}: only {windows.sum()} windows inside events, events UMAP skipped")
                 continue
             plot_path = f"{subjects_dir}/{self.__plot_name()}_subject_{subject}_label_event.png"
             if self.__skip(plot_path, overwrite):
@@ -1019,7 +1104,7 @@ class UMAPReport():
     IMAGE_WIDTH = 1500
     GRID_IMAGE_WIDTH = 1000
     # Plot name after "<MODEL>_<DS>_" (see BenchModel.__plot_name and __events_umap)
-    PLOT_NAME = re.compile(r"^(?P<mode>avg|median|std|windows)(?:_by_(?P<group_by>recording|subject))?_umap(?P<z_score>_with_z_score)?"
+    PLOT_NAME = re.compile(r"^(?P<mode>avg|median|std|windows)(?:_by_(?P<group_by>recording|subject))?_umap(?P<z_score>_with_z_score)?(?P<norm>_normalized_with_z_score)?"
                            r"(?:_(?P<kind>recording|subject)_(?P<id>.+?))?_label_(?P<label>.+)\.png$")
     STATUS_COLORS = {"ok": "#2a7a2a", "error": "#b03030"}
     MAX_MESSAGES = 10 # Warnings/errors shown by dataset (the rest is summarized)
@@ -1072,7 +1157,7 @@ class UMAPReport():
     # -------------------------------- PLOTS --------------------------------
     def __collect(self):
         """
-        Plots: {model: {dataset: {section: [plot, ...]}}}, section = (mode folder, group_by, z_score). Info: {model: benchmark-info.json}.
+        Plots: {model: {dataset: {section: [plot, ...]}}}, section = (mode folder, group_by, z_score, norm). Info: {model: benchmark-info.json}.
         """
         plots, info = {}, {}
         for model in self.models:
@@ -1089,7 +1174,7 @@ class UMAPReport():
                     continue
                 ds, folder = parts[0], "/".join(parts[1:-1])
                 plot = self.__parse(path.name, f"{model}_{ds}_") | {"path": path}
-                plots[model].setdefault(ds, {}).setdefault((folder, plot["group_by"], plot["z_score"]), []).append(plot)
+                plots[model].setdefault(ds, {}).setdefault((folder, plot["group_by"], plot["z_score"], plot["norm"]), []).append(plot)
         return plots, info
 
     def __parse(self, name, prefix):
@@ -1098,8 +1183,9 @@ class UMAPReport():
         """
         match = self.PLOT_NAME.match(name[len(prefix):]) if name.startswith(prefix) else None
         if match is None:
-            return {"group_by": None, "z_score": False, "kind": None, "id": None, "label": Path(name).stem}
-        return {"group_by": match["group_by"], "z_score": bool(match["z_score"]), "kind": match["kind"], "id": match["id"], "label": match["label"]}
+            return {"group_by": None, "z_score": False, "norm": False, "kind": None, "id": None, "label": Path(name).stem}
+        return {"group_by": match["group_by"], "z_score": bool(match["z_score"]), "norm": bool(match["norm"]),
+                "kind": match["kind"], "id": match["id"], "label": match["label"]}
 
     @staticmethod
     def __count(datasets):
@@ -1113,17 +1199,19 @@ class UMAPReport():
         return [(0, int(part), "") if part.isdigit() else (1, 0, part) for part in re.split(r"(\d+)", text) if part]
 
     def __section_order(self, section):
-        folder, group_by, z_score = section
+        folder, group_by, z_score, norm = section
         modes = list(self.MODES)
-        return (modes.index(folder) if folder in modes else len(modes), folder, [None, "recording", "subject"].index(group_by), z_score)
+        return (modes.index(folder) if folder in modes else len(modes), folder, [None, "recording", "subject"].index(group_by), z_score, norm)
 
     def __section_title(self, section, n_plots):
-        folder, group_by, z_score = section
+        folder, group_by, z_score, norm = section
         title = self.MODES.get(folder, folder)
         if group_by:
             title += f", by {group_by}"
         if z_score:
             title += ", z-score"
+        if norm:
+            title += ", normalized embeddings"
         return f"{title} — {n_plots} plot(s)"
 
     @staticmethod

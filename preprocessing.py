@@ -66,11 +66,11 @@ def warn_if_epoched(raw, label:str="recording") -> int | None:
     return n_epochs
 
 class DatasetManager():
-    def __init__(self):
+    def __init__(self, data_dir:str="./data"): # Where the raw datasets are downloaded
         self.dataset = None
         self.dataset_name = None
 
-        self.DATA_DIR = Path("./data").resolve()
+        self.DATA_DIR = Path(data_dir).resolve()
         self.DATA_DIR.mkdir(parents=True, exist_ok=True)
 
         self.DATASETS_DIR = Path("./PreProcessed-Datasets").resolve()
