@@ -77,7 +77,7 @@ preprocess_and_window()                                   (main process)
        │   7. __interpolate_bads_if_any      spherical-spline interpolation of bads
        │   8. __notch_filter(notch_freqs)    FIR notch at the power line frequencies     (skipped if skip_cleaning)
        │   9. filter(l_freq, h_freq)         FIR band-pass (firwin)                      (skipped if skip_cleaning)
-       │  10. __eliminate_artifacts          ICA or SSP using EOG/ECG channels           (skipped if skip_cleaning)
+       │  10. __eliminate_artifacts          ICA/SSP with EOG/ECG, else ICLabel          (skipped if skip_cleaning)
        │  11. __drop_aux_channels            keep only EEG channels
        │  12. __define_reference             CAR or custom reference channels
        │  13. resample(down_freq)
@@ -120,7 +120,7 @@ Name-mangled (`__name`) except `_process_single_subject`. Step numbers refer to 
 | `__psd_gen(raw, sub_id, record_idx, group, output_dir, sub_dir)` | 6, 14 | `raw.compute_psd()` → `psd_recording_<idx>_<sub_dir>.png` and `psd_topomap_recording_<idx>_<sub_dir>.png` at 150 dpi. Bads are included and marked ("before": the ones found in step 5; "after": the same channels, interpolated). Title shows recording, subject and `group` |
 | `__interpolate_bads_if_any(raw)` | 7 | Spherical spline, `reset_bads=False` (bads stay marked for the "after" PSD) |
 | `__notch_filter(raw, freqs)` | 8 | Keeps freqs below Nyquist, then FIR `firwin` zero-phase notch at the original rate |
-| `__eliminate_artifacts(raw, run, ica)` | 10 | Returns if `run=False` or no `eog`/`ecg` channels. Unmarks the (already interpolated) bads while it runs, so they are cleaned too, then marks them again. ICA: FastICA with `min(15, n_good_EEG)` comps fitted on a 1 Hz high-passed copy, `find_bads_eog` / `find_bads_ecg`, applied to the original. SSP: one EEG projector each for EOG and ECG |
+| `__eliminate_artifacts(raw, run, ica)` | 10 | Returns if `run=False`, or if `ica=False` and there are no `eog`/`ecg` channels. Unmarks the (already interpolated) bads while it runs, so they are cleaned too, then marks them again. `n_components` = numerical rank of the EEG covariance of the fit copy (`mne.compute_rank`). With EOG/ECG: FastICA fitted on a 1 Hz high-passed copy, `find_bads_eog` / `find_bads_ecg`. Without them: raw set to average reference, extended Infomax fitted on a 1–100 Hz copy, `mne_icalabel.label_components(method="iclabel")`, components not labeled `brain`/`other` excluded. ICA applied to the original. SSP: one EEG projector each for EOG and ECG |
 | `__drop_aux_channels(raw)` | 11 | Drops every non-EEG channel |
 | `__define_reference(raw, ref_channels)` | 12 | `[]` → average. Else checks channels exist and are EEG, re-references to their mean, drops them. Unmarks the (already interpolated) bads while it runs, so they are re-referenced and part of the average, then marks them again |
 | `__align_epochs_to_windows` | 13b | See above |
@@ -132,7 +132,7 @@ Name-mangled (`__name`) except `_process_single_subject`. Step numbers refer to 
 
 - **Interpolated channels are re-referenced too.** `set_eeg_reference` only re-references EEG channels *not* in `info["bads"]`, so `__define_reference` also unmarks them while it runs. Otherwise they would keep the recording's original reference: more power than their neighbours and a low correlation with them (C6 in BNCI2014_001: +10 dB at 60–80 Hz, correlation with C4 0.36 instead of 0.81).
 - **Interpolated channels go through ICA/SSP.** MNE fits and applies ICA, and applies SSP projectors, only to channels *not* in `info["bads"]`. Bads stay marked after step 7 (`reset_bads=False`), so `__eliminate_artifacts` unmarks them while it runs. Otherwise the interpolated channels would keep the blinks/heartbeats copied from their neighbours.
-- **ICA rank.** Interpolated channels are linear combinations of the good ones, so the data has rank `n_good_EEG`. `n_components=min(15, n_good_EEG)` never asks for more components than that.
+- **ICA rank.** Interpolated channels are linear combinations of the good ones, and the average reference removes one more dimension, so the data has rank `n_good_EEG` (or `n_good_EEG - 1`). `n_components` is this rank, estimated from the eigenvalues of the covariance: one component per independent source, never more (extra components would fit noise and make the unmixing ill-conditioned).
 - **Filters before ICA.** The decomposition sees data without line noise or out-of-band activity. ICA is still fitted on a 1 Hz high-passed copy (matters when `l_freq < 1`).
 - **Aux channels dropped after ICA (step 11):** `find_bads_eog` / `find_bads_ecg` / SSP need them. Notch and band-pass therefore also filter EOG/ECG, which is harmless.
 - **Re-reference after ICA (step 12), unlike BESA (which re-references first):** with average reference the mean is computed after the bad channels are rebuilt and artifacts removed; with custom reference channels, they are clean before being subtracted and dropped. The reference is linear, so its position relative to the filters doesn't change the result.
@@ -190,7 +190,7 @@ Name-mangled (`__name`) except `_process_single_subject`. Step numbers refer to 
 | 6 | Any exception drops the recording, including transient I/O / download errors | `_process_single_subject` |
 | 7 | The final count includes skipped recordings and counts recordings, not subjects | `preprocess_and_window` |
 | 8 | `_process_single_subject`'s `montage` argument is unused (`self.montage` is used) | `_process_single_subject` |
-| 9 | EOG/ECG typed as `eeg` → step 10 skipped and montage check may fail on them | `__eliminate_artifacts` |
+| 9 | EOG/ECG typed as `eeg` → step 10 uses ICLabel instead of the EOG/ECG channels, and the montage check may fail on them | `__eliminate_artifacts` |
 | 10 | Nothing checks units during preprocessing; `models_bench.py` only warns afterwards (median \|x\| > 1e-3) | `__apply_multiplier` |
 | 11 | Epoched recordings are processed as one joined raw: filters/ICA run across the artificial joins and all events share one recording | `__align_epochs_to_windows` |
 | 12 | Bad channels at the edge of a sparse montage are *extrapolated*: the spherical spline uses large positive and negative weights, which amplify the independent noise of the neighbours (C6 or C5 in the 22-channel BNCI2014_001 montage: Σw² ≈ 3.8, +6 dB; Cz: Σw² ≈ 0.55). They show more high-frequency power than the other channels in the "after" PSD | `__interpolate_bads_if_any` |

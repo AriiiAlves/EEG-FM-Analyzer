@@ -21,6 +21,7 @@ from braindecode.preprocessing import (
 )
 from pyprep import PrepPipeline
 from mne.preprocessing import ICA, compute_proj_eog, compute_proj_ecg
+from mne_icalabel import label_components
 # Paralelism
 import joblib
 from filelock import FileLock
@@ -467,7 +468,11 @@ class DatasetManager():
 
     def __eliminate_artifacts(self, raw:mne.io.Raw, run:bool=True, ica:bool=True):
         """
-        Receives raw input (mne.io.raw object). Eliminate ECG/EOG artifacts (if there are any channels).
+        Receives raw input (mne.io.raw object). Eliminate artifacts with ICA (or SSP when ica=False).
+        - With EOG/ECG channels: FastICA, components correlated with EOG/ECG are removed (find_bads_eog/ecg). SSP needs these channels.
+        - Without EOG/ECG channels (ICA only): ICLabel (mne-icalabel). As required by ICLabel, the data is set to average
+          reference, the ICA is fitted on a 1-100 Hz copy with extended Infomax, and components not labeled "brain"/"other" are removed.
+        The number of components is the numerical rank of the EEG data (interpolated channels and the average reference reduce it).
         Runs after the interpolation: the interpolated channels stay marked as bad, but are cleaned too.
         """
         if(not run):
@@ -477,38 +482,59 @@ class DatasetManager():
         # Verify existence of EOG/ECG channels
         has_eog = len(mne.pick_types(raw.info, meg=False, eeg=False, eog=True, ecg=False)) > 0
         has_ecg = len(mne.pick_types(raw.info, meg=False, eeg=False, eog=False, ecg=True)) > 0
+        use_iclabel = not has_eog and not has_ecg
 
-        # Nothing to remove without EOG/ECG channels (skips the costly ICA fit)
-        if(not has_eog and not has_ecg):
-            print("[Eliminate artifacts] No EOG/ECG channels found. Skipping")
+        # SSP builds its projections from the EOG/ECG channels: nothing to do without them
+        if(use_iclabel and not ica):
+            print("[Eliminate artifacts] No EOG/ECG channels found (SSP needs them). Skipping")
             return raw
 
         # ICA and SSP skip the channels marked as bad: the interpolated channels would keep the artifacts copied from their
         # neighbours. Unmarked while cleaning, then marked again (they stay visible in the "after" PSD)
         bads = raw.info["bads"]
-        n_good = len(mne.pick_types(raw.info, eeg=True, exclude=bads))
         raw.info["bads"] = []
         try:
             # ICA has a big computational cost
             if(ica):
-                # Filtered copy for stable ICA decomposition (ICA performs poorly if trained on low-frequency drifts (< 1.0Hz)
-                raw_ica = raw.copy().filter(l_freq=1.0, h_freq=None, fir_design="firwin", verbose="ERROR")
-                # Interpolated channels are combinations of the good ones (add no rank): at most one component per good channel
-                ica = ICA(n_components=min(15, n_good), random_state=42, method="fastica")
-                ica.fit(raw_ica) # Train ICA model with raw data
+                # ICLabel was trained on average-referenced data. Linear: the reference step (12) still re-references afterwards
+                if(use_iclabel): raw.set_eeg_reference("average", projection=False, verbose="ERROR")
+
+                # Filtered copy for a stable ICA decomposition (ICA performs poorly if trained on low-frequency drifts (< 1.0Hz)).
+                # ICLabel also expects 1-100 Hz
+                h_fit = None
+                if(use_iclabel and raw.info["lowpass"] > 100.0): h_fit = 100.0
+                raw_ica = raw.copy().filter(l_freq=1.0, h_freq=h_fit, fir_design="firwin", verbose="ERROR")
+
+                # Number of independent sources = numerical rank of the EEG data (eigenvalues of the covariance above
+                # a tolerance). Interpolated channels are combinations of the good ones and the average reference removes
+                # one dimension: more components than the rank would fit noise / make the unmixing matrix singular
+                cov = mne.compute_raw_covariance(raw_ica, picks="eeg", method="empirical", verbose="ERROR")
+                n_components = int(mne.compute_rank(cov, rank=None, info=raw_ica.info, verbose="ERROR")["eeg"])
+                print(f"[Eliminate artifacts] ICA components (data rank): {n_components}")
+
+                if(use_iclabel): ica = ICA(n_components=n_components, random_state=42, method="infomax", fit_params=dict(extended=True))
+                else: ica = ICA(n_components=n_components, random_state=42, method="fastica")
+                ica.fit(raw_ica, picks="eeg") # Train ICA model with the filtered copy
 
                 exclude = []
-                # Find ocular artifacts using LOC and ROC
-                if(has_eog): 
-                    eog_indices, _ = ica.find_bads_eog(raw)
-                    exclude.extend(eog_indices)
-                # Find cardiac artifacts using ECG
-                if(has_ecg): 
-                    ecg_indices, _ = ica.find_bads_ecg(raw) # If ch_name = None, MNE checks raw for any channels marked as type
-                    exclude.extend(ecg_indices)
+                if(use_iclabel):
+                    # Labels: brain, muscle artifact, eye blink, heart beat, line noise, channel noise, other
+                    labels = label_components(raw_ica, ica, method="iclabel")["labels"]
+                    exclude = [i for i, label in enumerate(labels) if label not in ("brain", "other")]
+                    print(f"[Eliminate artifacts] ICLabel removed components: {[(i, labels[i]) for i in exclude]}")
+                else:
+                    # Find ocular artifacts using LOC and ROC
+                    if(has_eog):
+                        eog_indices, _ = ica.find_bads_eog(raw)
+                        exclude.extend(int(i) for i in eog_indices)
+                    # Find cardiac artifacts using ECG
+                    if(has_ecg):
+                        ecg_indices, _ = ica.find_bads_ecg(raw) # If ch_name = None, MNE checks raw for any channels marked as type
+                        exclude.extend(int(i) for i in ecg_indices)
+                    print(f"[Eliminate artifacts] ICA removed components: {sorted(set(exclude))}")
                 # Mark components to remove
-                ica.exclude = list(set(exclude))
-                print(f"[Eliminate artifacts] ICA removed components: {ica.exclude}")
+                ica.exclude = sorted(set(exclude))
+                del raw_ica
                 # Remove components and reconstruct EEG signal. Applies to original raw.
                 ica.apply(raw)
 
