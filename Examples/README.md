@@ -22,8 +22,8 @@ Examples/
 ├── PreProcessed-Datasets/DS006576/            ← preprocessing.py
 │   ├── params.json                            settings used + the 12 dropped recordings and why
 │   └── Recordings-PSDs/
-│       ├── before/                            PSD + band topomaps of 65 recordings after bad-channel detection, bad channels marked
-│       └── after/                             the same for the 55 recordings kept, after cleaning
+│       ├── before/                            PSD + band topomaps of recording 10 after bad-channel detection, bad channels marked
+│       └── after/                             the same recording after cleaning
 │
 └── Model-Benchmarks/<model>/                  ← models_bench.py (7 models; BIOT has no output, see below)
     ├── benchmark-info.json                    config, warnings, errors and status
@@ -37,11 +37,11 @@ Every UMAP is drawn four times, one per metadata column: `group` (REM / NREM / W
 
 ### PSDs (before → after)
 
-One pair of files per recording and stage: `psd_recording_<idx>_<stage>.png` (PSD of every channel) and `psd_topomap_recording_<idx>_<stage>.png` (power per frequency band on the head). `<idx>` is the recording's position in the dataset, the same as in `params.json`.
+Recording 10 only (subject 115, NREM); a full run writes them for every recording. Two files per stage: `psd_recording_<idx>_<stage>.png` (PSD of every channel) and `psd_topomap_recording_<idx>_<stage>.png` (power per frequency band on the head). `<idx>` is the recording's position in the dataset, the same as in `params.json`.
 
-`before/` is the raw signal after the montage and the bad-channel detection: **bad channels are grey dashed lines** (and hollow dots on the head). It also has the 10 recordings that were then dropped for too many bad channels (1, 2, 8, 11, 17, 25, 43, 44, 53, 54); the 2 recordings with a missing data file (51, 57) have no PSD.
+`before/` is the raw signal after the montage and the bad-channel detection: **bad channels are grey dashed lines** (and hollow dots on the head). In a full run it also covers the recordings then dropped for too many bad channels (1, 2, 8, 11, 17, 25, 43, 44, 53, 54), which have no `after/`.
 
-`after/` shows the bad channels interpolated, the 60 Hz notch, the 0.1–100 Hz band-pass (its FIR roll-off ends near 125 Hz) and the resampling to 256 Hz. Recording 10 (subject 115, NREM) is a good one to start with: several bad channels before, and the alpha peak (~10 Hz) kept after.
+`after/` shows the bad channels interpolated, the 60 Hz notch, the 0.1–100 Hz band-pass (its FIR roll-off ends near 125 Hz) and the resampling to 256 Hz. The alpha peak (~10 Hz) is kept.
 
 ### UMAPs
 

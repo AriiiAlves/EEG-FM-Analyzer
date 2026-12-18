@@ -83,7 +83,7 @@ How often the nearest neighbours (cosine distance on the embeddings, before UMAP
 
 Every model except BENDR places subjects of the same condition closer than chance, and REVE, EEGPT and LaBraM strongly cluster the windows of each recording. Treat it as a hint, not a result: the conditions also differ in length (WAKE 86 min on average, NREM 100, REM 121), and every subject has a single recording, so subject and condition can't be fully separated.
 
-📁 **[`Examples/`](./Examples/)** holds what both tools generated for this dataset (without the windows and embeddings): the PSDs of every recording before/after cleaning, the UMAPs of every model per window and per subject (coloured by `group`, `subject`, `sex`, `task`) and the `params.json` / `benchmark-info.json` files.
+📁 **[`Examples/`](./Examples/)** holds what both tools generated for this dataset (without the windows and embeddings): the PSDs of recording 10 before/after cleaning, the UMAPs of every model per window and per subject (coloured by `group`, `subject`, `sex`, `task`) and the `params.json` / `benchmark-info.json` files.
 
 ---
 
