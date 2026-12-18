@@ -19,7 +19,7 @@ from braindecode.preprocessing import (
     create_fixed_length_windows,
     preprocess,
 )
-from pyprep.find_noisy_channels import NoisyChannels
+from pyprep import PrepPipeline
 from mne.preprocessing import ICA, compute_proj_eog, compute_proj_ecg
 # Paralelism
 import joblib
@@ -443,13 +443,26 @@ class DatasetManager():
             print("Unsupported recording type")
 
     # -------------------------------- PREPROCESSING --------------------------------
-    def __auto_detect_bads(self, raw:mne.io.Raw, ransac:bool=True):
+    def __auto_detect_bads(self, raw:mne.io.Raw, ransac:bool=True, notch_freqs:list[float]=[]):
         """
-        Receives raw input (mne.io.raw object). Mark bad channels (raw.info['bads'])
+        Receives raw input (mne.io.raw object). Mark bad channels (raw.info['bads']) following the PREP pipeline
+        (Bigdely-Shamlo et al. 2015, pyprep.PrepPipeline): on a copy of the EEG channels,
+            1. line noise removal (notch_freqs and their harmonics below Nyquist, multitaper "spectrum_fit"),
+            2. robust average reference, estimated iteratively without the bad channels,
+            3. bad channels detected relative to that reference (NoisyChannels, which detrends below 1 Hz itself).
+        Only the bad channel list is kept: the signal itself is not changed here (notch and reference come later, steps 8 and 12).
         """
-        nc = NoisyChannels(raw, random_state=42)
-        nc.find_all_bads(ransac=ransac) # Set RANSAC = True if do you have a good computer.
-        raw.info['bads'] = nc.get_bads()
+        nyquist = raw.info["sfreq"] / 2
+        line_freqs = sorted({h for f in notch_freqs for h in np.arange(f, nyquist, f)})
+        prep = PrepPipeline(raw.copy(), {"ref_chs": "eeg", "reref_chs": "eeg", "line_freqs": line_freqs},
+                            raw.get_montage(), ransac=ransac, random_state=42)
+        if line_freqs:
+            prep.remove_line_noise()
+        else:
+            prep._line_noise_removed = True # No mains frequency given: PREP skips this step too (no warning)
+        prep.robust_reference(interpolate_bads=False) # Interpolation happens later in the pipeline (step 7)
+        raw.info['bads'] = [str(ch) for ch in prep.raw_eeg.info["bads"]] # Bads after robust referencing (+ unusable: NaN/flat)
+        del prep
         return raw
 
     def __eliminate_artifacts(self, raw:mne.io.Raw, run:bool=True, ica:bool=True):
@@ -790,7 +803,7 @@ class DatasetManager():
                 # 4. Values multiplier (unit conversion)
                 Preprocessor(self.__apply_multiplier, value_multiplier=value_multiplier, apply_on_array=False),
                 # 5. Detect bad channels (skip_cleaning: only the bads already marked in the file)
-                *([] if skip_cleaning else [Preprocessor(self.__auto_detect_bads, ransac=ransac, apply_on_array=False)]),
+                *([] if skip_cleaning else [Preprocessor(self.__auto_detect_bads, ransac=ransac, notch_freqs=notch_freqs, apply_on_array=False)]),
                 # 6. PSD (Before)
                 Preprocessor(self.__psd_gen,
                              sub_id=sub_id,

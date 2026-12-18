@@ -67,7 +67,7 @@ preprocess_and_window()                                   (main process)
        │   2. __investigate_montage          apply the montage chosen above
        │   3. __verify_montage               every EEG channel needs a valid 3D position
        │   4. __apply_multiplier             unit conversion (e.g. µV -> V), skipped if 1.0
-       │   5. __auto_detect_bads             pyprep NoisyChannels -> raw.info["bads"]   (skipped if skip_cleaning)
+       │   5. __auto_detect_bads             PREP on a copy -> raw.info["bads"]          (skipped if skip_cleaning)
        │   6. __psd_gen (before)             PSD + topomap PNGs of the raw signal, bads marked
        │
        ├─ bad channels > bad_ch_tolerance × n_EEG?
@@ -116,7 +116,7 @@ Name-mangled (`__name`) except `_process_single_subject`. Step numbers refer to 
 | `__investigate_montage(raw)` | 2 | If `self.montage` is set, applies it. Else tests every MNE built-in montage containing all EEG names: one match → applied and stored; several → `input()`; none → prints missing channels per montage and raises `AssertionError` |
 | `__verify_montage(raw)` | 3 | `AssertionError` if any EEG channel's `loc[:3]` is NaN or all zeros (usually a name the montage doesn't know) |
 | `__apply_multiplier(raw, v)` | 4 | If `v != 1.0`: `raw.apply_function(lambda x: x * v, channel_wise=False)`. Scales all data channels (bads included), not stim/misc |
-| `__auto_detect_bads(raw, ransac)` | 5 | `pyprep.NoisyChannels(raw, random_state=42).find_all_bads(ransac=ransac)` → `raw.info['bads']`. Always runs NaN/flat, deviation, HF noise, correlation and SNR checks |
+| `__auto_detect_bads(raw, ransac, notch_freqs)` | 5 | PREP order (Bigdely-Shamlo et al. 2015) with `pyprep.PrepPipeline(raw.copy(), {ref_chs: eeg, reref_chs: eeg, line_freqs}, montage, ransac, random_state=42)`: `remove_line_noise()` (detrend + multitaper `spectrum_fit` notch at `notch_freqs` and every harmonic below Nyquist; skipped if `notch_freqs` is empty) → `robust_reference(interpolate_bads=False)` (iterative robust average reference, up to 4 rounds, then one detection relative to it). Keeps `prep.raw_eeg.info['bads']` (bad after robust referencing + unusable NaN/flat) in `raw.info['bads']`; the signal is not modified. Each `NoisyChannels` round runs NaN/flat, deviation, HF noise, correlation and SNR checks (+ RANSAC), with its own detrend below 1 Hz. Copies the recording, so RAM per worker roughly doubles while it runs |
 | `__psd_gen(raw, sub_id, record_idx, group, output_dir, sub_dir)` | 6, 14 | `raw.compute_psd()` → `psd_recording_<idx>_<sub_dir>.png` and `psd_topomap_recording_<idx>_<sub_dir>.png` at 150 dpi. Bads are included and marked ("before": the ones found in step 5; "after": the same channels, interpolated). Title shows recording, subject and `group` |
 | `__interpolate_bads_if_any(raw)` | 7 | Spherical spline, `reset_bads=False` (bads stay marked for the "after" PSD) |
 | `__notch_filter(raw, freqs)` | 8 | Keeps freqs below Nyquist, then FIR `firwin` zero-phase notch at the original rate |
@@ -194,6 +194,7 @@ Name-mangled (`__name`) except `_process_single_subject`. Step numbers refer to 
 | 10 | Nothing checks units during preprocessing; `models_bench.py` only warns afterwards (median \|x\| > 1e-3) | `__apply_multiplier` |
 | 11 | Epoched recordings are processed as one joined raw: filters/ICA run across the artificial joins and all events share one recording | `__align_epochs_to_windows` |
 | 12 | Bad channels at the edge of a sparse montage are *extrapolated*: the spherical spline uses large positive and negative weights, which amplify the independent noise of the neighbours (C6 or C5 in the 22-channel BNCI2014_001 montage: Σw² ≈ 3.8, +6 dB; Cz: Σw² ≈ 0.55). They show more high-frequency power than the other channels in the "after" PSD | `__interpolate_bads_if_any` |
+| 13 | PREP detection runs `NoisyChannels` several times (robust-reference rounds + final), each with RANSAC if enabled: several times slower than a single detection (≈ 1 min per 5 min of 64-channel data at 512 Hz on CPU) | `__auto_detect_bads` |
 
 > **TODO (epoched data / events):** split epoched recordings by annotation/event into separate files *before* preprocessing, so each event goes through the pipeline on its own and ends up in its own window(s). This removes the artificial joins and lets the models distinguish events cleanly. Today the code only warns (`EpochedRecordingWarning`, emitted by `warn_if_epoched` at the start of `_process_single_subject`) and windows inside each epoch.
 

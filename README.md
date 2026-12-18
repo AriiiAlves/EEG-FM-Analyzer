@@ -29,7 +29,7 @@ Clean any EEG dataset, encode it with 8 foundation models, and compare their lat
 ## ✨ Highlights
 
 - **Any dataset in.** EEGDash (hundreds of OpenNeuro datasets), MOABB, TUH, NMT, Sleep-EDF, or any Braindecode `BaseConcatDataset`.
-- **One clean pipeline.** Bad-channel detection (pyprep + RANSAC), interpolation, notch, band-pass, ICA/SSP artifact removal, re-reference, resampling and windowing, in parallel. Step order follows the [BESA EEG pipeline](https://brainhygienelab.wixsite.com/brain-hygiene-lab/copy-of-eeg-pipeline-1).
+- **One clean pipeline.** Bad-channel detection following PREP (line noise removal + robust reference, pyprep + RANSAC), interpolation, notch, band-pass, ICA/SSP artifact removal, re-reference, resampling and windowing, in parallel. Step order follows the [BESA EEG pipeline](https://brainhygienelab.wixsite.com/brain-hygiene-lab/copy-of-eeg-pipeline-1).
 - **One preprocessing, every model.** Windows are adapted on the fly to each model's sampling rate, window length, units and channels.
 - **8 foundation models.** BrainOmni, LaBraM, CBraMod, BENDR, BIOT, EEGPT, REVE, LUNA.
 - **Latent-space views.** UMAPs per window, per recording and per subject (mean / median / std, optionally on z-scored embeddings), coloured by metadata or by event.
@@ -246,7 +246,8 @@ dm.preprocess_and_window("DS006923", montage="keep", skip_cleaning=True, down_fr
  2. montage             3D positions              8. notch            50 / 60 Hz
  3. verify positions    every channel placed      9. band-pass        l_freq – h_freq
  4. × value_multiplier  convert to Volts         10. ICA or SSP       EOG / ECG removal
- 5. detect bad channels pyprep (+ RANSAC)        11. keep EEG only
+ 5. detect bad channels PREP on a copy:          11. keep EEG only
+                        line noise ▸ robust ref ▸ pyprep (+ RANSAC)
  6. PSD "before"        bad channels marked     12. re-reference     average or custom
                 │                                13. resample         down_freq
                 ▼                                14. PSD "after"
@@ -255,7 +256,8 @@ dm.preprocess_and_window("DS006923", montage="keep", skip_cleaning=True, down_fr
 
 | Choice | Reason |
 |---|---|
-| **Two stages** | Bad-channel detection is cheap. Checking `bad_ch_tolerance` before ICA/filtering drops unusable recordings before the expensive work. |
+| **Two stages** | Checking `bad_ch_tolerance` before ICA/filtering drops unusable recordings before the expensive work. |
+| **Bad channels the PREP way (step 5)** | The [PREP pipeline](https://doi.org/10.3389/fninf.2015.00016) (Bigdely-Shamlo et al. 2015) detects bad channels only after removing line noise and referencing to a **robust average** (estimated iteratively without the bad channels): detected against the original reference, a noisy reference makes every channel look bad, or hides real bad ones. Step 5 runs `pyprep.PrepPipeline` (line noise at `notch_freqs` and their harmonics, then robust reference) on a **copy** and keeps only the bad-channel list; the signal goes on unchanged to steps 7–12. No high-pass is needed first: `NoisyChannels` removes trends below 1 Hz itself. Slower than a single detection: several detection rounds, each with RANSAC if `ransac=True`. |
 | **Per recording, not per subject** | A subject can have many runs (BNCI2014_001 has 12). One bad run drops only that run. |
 | **Units first (step 4)** | MNE and the models expect **Volts**. Converting early means every later step sees the same unit. |
 | **BESA order: bad channels → filters → ICA** | Steps 7–10 follow the [BESA EEG pipeline](https://brainhygienelab.wixsite.com/brain-hygiene-lab/copy-of-eeg-pipeline-1). ICA works better on filtered data without broken channels. Interpolated channels stay marked as bad (so the "after" PSD shows them) but are cleaned by ICA/SSP and re-referenced like the others. They add no information, so ICA uses at most one component per good channel. |
@@ -297,7 +299,7 @@ The result **looks** continuous but has artificial joins between epochs. `prepro
 | `h_freq` | `40` | Low-pass cutoff (Hz) | `75` keeps gamma (LaBraM, LUNA). Keep it below `down_freq / 2` |
 | `notch_freqs` | `[]` | Mains frequencies removed | `[50, 60]` to treat every dataset the same; `[50]` or `[60]` for one region; `[]` if already removed |
 | `bad_ch_tolerance` | `0.15` | Max fraction of bad EEG channels before the recording is **dropped** | `0.15`–`0.2` is typical. Raise it to keep more recordings (more interpolated channels) |
-| `ransac` | `True` | Adds RANSAC to pyprep's bad-channel detection | `True` is more accurate but much slower. `False` for quick tests or huge datasets |
+| `ransac` | `True` | Adds RANSAC to pyprep's bad-channel detection | `True` is more accurate but much slower (it runs in every PREP detection round). `False` for quick tests or huge datasets |
 | `treat_artifacts` | `True` | Removes eye (EOG) and heart (ECG) artifacts | Only acts if the recording has channels **typed** `eog`/`ecg`; otherwise it's skipped silently |
 | `ica` | `True` | Artifact method: ICA (15 components) or SSP | `True` (ICA) is better; `False` (SSP) is faster |
 | `skip_cleaning` | `False` | Skips bad-channel detection, artifacts, notch and band-pass | `True` for datasets that are **already cleaned**: the 6 cleaning parameters above are then ignored |

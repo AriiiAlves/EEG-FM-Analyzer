@@ -47,6 +47,7 @@ if __name__ == "__main__":
         montage="colin27_1020",
         l_freq=0.1, h_freq=100,    # band-pass
         notch_freqs=[60],     # power line
+        treat_artifacts=False,    # No ICA
         bad_ch_tolerance=0.2,
         down_freq=256,            # Hz
         window_size=512,          # 512 samples / 256 Hz = 2 s
